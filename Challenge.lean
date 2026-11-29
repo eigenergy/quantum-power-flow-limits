@@ -93,6 +93,14 @@ theorem corollary1_planarFromLiptonTarjan (Planar : PlanarityPredicate)
       effectiveConditionNumber G (fun _ ↦ 1) := by
   sorry
 
+theorem corollary1_planarFromSpielmanTeng (Planar : PlanarityPredicate)
+    (hST : SpielmanTengPlanarFiedlerTheorem Planar) (G : WeightedGraph n m)
+    (hplanar : Planar _ G.toSimpleGraph) (hn : 2 ≤ n) (Δ : ℝ)
+    (hdegree : ∀ i, ((G.incidentEdges i).card : ℝ) ≤ Δ)
+    (hconn : G.CombinatoriallyConnected) :
+    (n : ℝ) / (4 * Δ) ≤ effectiveConditionNumber G (fun _ ↦ 1) := by
+  sorry
+
 theorem nearPlanarSeparatorFromCrossingDrawing {c : ℕ} (Planar : PlanarityPredicate)
     (hLT : LiptonTarjanVertexCostTheorem Planar) (G : WeightedGraph n m)
     (schedule : CrossingSchedule G c) (hn : 0 < n)
@@ -121,6 +129,28 @@ theorem nearPlanarFromCrossingDrawing {c : ℕ} (Planar : PlanarityPredicate)
       effectiveConditionNumber G (fun _ ↦ 1) := by
   sorry
 
+theorem proposition1_distantAreas (G : WeightedGraph n m)
+    (left right : Finset (Fin n)) (d : ℕ) (hd : 0 < d)
+    (hdistance : ∀ u ∈ left, ∀ v ∈ right, d ≤ G.toSimpleGraph.dist u v)
+    (corridorBranches : Finset (Fin m))
+    (hinside : ∀ e ∉ corridorBranches,
+      (G.posEndpoint e ∈ left ∧ G.negEndpoint e ∈ left) ∨
+        (G.posEndpoint e ∈ right ∧ G.negEndpoint e ∈ right))
+    (β : ℝ) (hβ : 0 < β)
+    (hleftSize : β * n ≤ (left.card : ℝ))
+    (hrightSize : β * n ≤ (right.card : ℝ))
+    (emax : Fin m) (hmax : ∀ e, G.weights e ≤ G.weights emax)
+    (hconn : G.CombinatoriallyConnected) :
+    β * (d : ℝ) ^ 2 * max G.totalWeight ((n : ℝ) * G.weights emax) /
+          (∑ e ∈ corridorBranches, G.weights e) ≤
+        effectiveConditionNumber G (fun _ ↦ 1) ∧
+      β * (d : ℝ) ^ 2 * n / (corridorBranches.card : ℝ) ≤
+        β * (d : ℝ) ^ 2 * max G.totalWeight ((n : ℝ) * G.weights emax) /
+          (∑ e ∈ corridorBranches, G.weights e) ∧
+      β * (d : ℝ) ^ 2 * n / (corridorBranches.card : ℝ) ≤
+        effectiveConditionNumber G (fun _ ↦ 1) := by
+  sorry
+
 theorem proposition1_corridor (G : WeightedGraph n m)
     (left right : Finset (Fin n)) (ℓ : ℕ) (path : Fin ℓ → Fin n)
     (pathEdges : Finset (Fin m))
@@ -130,15 +160,15 @@ theorem proposition1_corridor (G : WeightedGraph n m)
     (hrightSize : β * n ≤ (right.card : ℝ))
     (emax : Fin m) (hmax : ∀ e, G.weights e ≤ G.weights emax)
     (hconn : G.CombinatoriallyConnected) :
-    2 * β ^ 2 * ((ℓ : ℝ) - 1) ^ 2 *
+    β * ((ℓ : ℝ) - 1) ^ 2 *
         max G.totalWeight ((n : ℝ) * G.weights emax) /
           (∑ e ∈ pathEdges, G.weights e) ≤
       effectiveConditionNumber G (fun _ ↦ 1) ∧
-      2 * β ^ 2 * n * ((ℓ : ℝ) - 1) ≤
-        2 * β ^ 2 * ((ℓ : ℝ) - 1) ^ 2 *
+      β * n * ((ℓ : ℝ) - 1) ≤
+        β * ((ℓ : ℝ) - 1) ^ 2 *
           max G.totalWeight ((n : ℝ) * G.weights emax) /
             (∑ e ∈ pathEdges, G.weights e) ∧
-      2 * β ^ 2 * n * ((ℓ : ℝ) - 1) ≤
+      β * n * ((ℓ : ℝ) - 1) ≤
         effectiveConditionNumber G (fun _ ↦ 1) := by
   sorry
 
@@ -171,7 +201,7 @@ theorem anyDistribution_corridor {sample : Type*} [MeasurableSpace sample]
     (hleftSize : β * n ≤ (left.card : ℝ))
     (hrightSize : β * n ≤ (right.card : ℝ))
     (hconn : G.CombinatoriallyConnected) :
-    measure.real {ω | 2 * β ^ 2 * n * ((ℓ : ℝ) - 1) ≤
+    measure.real {ω | β * n * ((ℓ : ℝ) - 1) ≤
       effectiveConditionNumber (G.withWeights (weight ω) (hpositive ω)) (fun _ ↦ 1)} = 1 := by
   sorry
 
@@ -248,19 +278,30 @@ theorem groundedCorollary1_planarFromLiptonTarjan (Planar : PlanarityPredicate)
       groundedConditionNumber G slack := by
   sorry
 
+theorem groundedCorollary1_planarFromSpielmanTeng (Planar : PlanarityPredicate)
+    (hST : SpielmanTengPlanarFiedlerTheorem Planar) (G : WeightedGraph n m) (slack : Fin n)
+    (hplanar : Planar _ G.toSimpleGraph) (hn : 2 ≤ n) (Δ : ℝ)
+    (hdegree : ∀ i, ((G.incidentEdges i).card : ℝ) ≤ Δ)
+    (hconn : G.CombinatoriallyConnected) :
+    (n : ℝ) / (8 * Δ) ≤ groundedConditionNumber G slack := by
+  sorry
+
 theorem groundedProposition1 (G : WeightedGraph n m) (slack : Fin n)
-    (left right : Finset (Fin n)) (ℓ : ℕ) (path : Fin ℓ → Fin n)
-    (pathEdges : Finset (Fin m))
-    (corridor : CorridorTopology G left right ℓ path pathEdges)
+    (left right : Finset (Fin n)) (d : ℕ) (hd : 0 < d)
+    (hdistance : ∀ u ∈ left, ∀ v ∈ right, d ≤ G.toSimpleGraph.dist u v)
+    (corridorBranches : Finset (Fin m))
+    (hinside : ∀ e ∉ corridorBranches,
+      (G.posEndpoint e ∈ left ∧ G.negEndpoint e ∈ left) ∨
+        (G.posEndpoint e ∈ right ∧ G.negEndpoint e ∈ right))
     (β : ℝ) (hβ : 0 < β)
     (hleftSize : β * n ≤ (left.card : ℝ))
     (hrightSize : β * n ≤ (right.card : ℝ))
-    (branch : Fin m)
+    (emax : Fin m) (hmax : ∀ e, G.weights e ≤ G.weights emax)
     (hconn : G.CombinatoriallyConnected) :
-    max (β ^ 2 * ((ℓ : ℝ) - 1) ^ 2 * G.totalWeight / (∑ e ∈ pathEdges, G.weights e))
-        (max (β ^ 2 * ((ℓ : ℝ) - 1) ^ 2 * ((n : ℝ) * G.weights branch) /
-            (∑ e ∈ pathEdges, G.weights e))
-          (β ^ 2 * n * ((ℓ : ℝ) - 1))) ≤
+    max (β / 2 * (d : ℝ) ^ 2 * G.totalWeight / (∑ e ∈ corridorBranches, G.weights e))
+        (max (β / 2 * (d : ℝ) ^ 2 * ((n : ℝ) * G.weights emax) /
+            (∑ e ∈ corridorBranches, G.weights e))
+          (β / 2 * (d : ℝ) ^ 2 * n / (corridorBranches.card : ℝ))) ≤
       groundedConditionNumber G slack := by
   sorry
 
@@ -431,6 +472,41 @@ theorem proposition2_localObservable
         else (RHSQueryHardness.balancedSolutionMinus pair i) ^ 2)| ≤ gamma / 4) :
     solverGap * condition / hybridConstant ≤ observableQueries ∧
       gamma / 2 ≤ |estimatePlus - estimateMinus| := by
+  sorry
+
+theorem proposition2_relativeObservable (G : WeightedGraph n m)
+    (hardPair : GraphHardPairCertificate G) (isBranch : Bool) (i j : Fin n)
+    (hseen :
+      (if isBranch then hardPair.pair.fast i - hardPair.pair.fast j
+        else hardPair.pair.fast i) ≠ 0 ∨
+      (if isBranch then hardPair.pair.slow i - hardPair.pair.slow j
+        else hardPair.pair.slow i) ≠ 0)
+    (δ : ℝ) (hδ : δ < 1 / 3) :
+    G.laplacian (fun _ ↦ 1) *ᵥ
+        ((1 / laplacianEigenvalueMax G (fun _ ↦ 1)) • hardPair.pair.fast) =
+      hardPair.pair.fast ∧
+      ∃ input solution : Fin n → ℝ,
+        ((input = RHSQueryHardness.balancedPreparedPlus hardPair.pair
+              (effectiveConditionNumber G (fun _ ↦ 1)) ∧
+            solution = RHSQueryHardness.balancedSolutionPlus hardPair.pair) ∨
+          (input = RHSQueryHardness.balancedPreparedMinus hardPair.pair
+              (effectiveConditionNumber G (fun _ ↦ 1)) ∧
+            solution = RHSQueryHardness.balancedSolutionMinus hardPair.pair)) ∧
+        effectiveConditionNumber G (fun _ ↦ 1) ^ 2 *
+            RHSQueryHardness.sqDistance input hardPair.pair.fast ≤ 1 ∧
+        (∀ estimateFast estimate : ℝ,
+          |estimateFast -
+              (if isBranch then (hardPair.pair.fast i - hardPair.pair.fast j) ^ 2
+                else (hardPair.pair.fast i) ^ 2)| ≤
+            δ * (if isBranch then (hardPair.pair.fast i - hardPair.pair.fast j) ^ 2
+                else (hardPair.pair.fast i) ^ 2) →
+          |estimate -
+              (if isBranch then (solution i - solution j) ^ 2 else (solution i) ^ 2)| ≤
+            δ * (if isBranch then (solution i - solution j) ^ 2 else (solution i) ^ 2) →
+          estimateFast ≠ estimate) ∧
+        ∀ (queries : ℕ) (distance constant : ℝ),
+          PreparationPairHybridBound input hardPair.pair.fast queries distance constant →
+            effectiveConditionNumber G (fun _ ↦ 1) / constant ≤ queries := by
   sorry
 
 theorem inputDependentSolvers_hardPair (G : WeightedGraph n m)

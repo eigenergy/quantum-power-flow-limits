@@ -22,17 +22,22 @@ status:
     Lean 4 verification of the first revision of the letter. Lemma 1, Theorem 1
     with both terms of its maximum, Corollary 1(i) including the quarter balanced
     separation, Proposition 1 in its maximum form, and Proposition 3 on the DC-OPF
-    Newton system are proved from explicit hypotheses. Corollary 1(ii) and the near
-    planar extension are proved relative to the vertex cost form of the cited
-    Lipton--Tarjan theorem, including the planarization of a drawing with crossings
-    and the projection of the separator to the original buses. The setup claims are
+    Newton system are proved from explicit hypotheses. Proposition 1 is proved for two
+    bus sets at a given hop distance, with the corridor as the special case of a
+    single path and with the constant beta. Corollary 1(ii), the planar bound
+    n / (4 Delta), is proved relative to Theorem 3.3 of Spielman and Teng, with
+    parallel branches allowed. The near planar extension is proved relative to the
+    vertex cost form of the cited Lipton--Tarjan theorem, including the planarization
+    of a drawing with crossings and the projection of the separator to the original
+    buses. The setup claims are
     proved: the pseudo condition number is the condition number on balanced
     injections, every bound transfers to the grounded matrix with its constant
     halved, and energy norm accuracy converts to Euclidean accuracy (fact F3).
     Proposition 2 is proved relative to the cited hybrid and tomography results:
     the balanced hard pair, the canonical preparation oracles, the decision rule for
     outputs of accuracy below one over root two, balanced target reachability, the
-    fixed schedule readout product, the local observable result, and the equality
+    fixed schedule readout product, the scalar readout result in relative error with
+    its third injection, and the equality
     of the effective and pseudo condition numbers on the hard pair. For the first
     AC Newton system the off diagonal Jacobian blocks are shown to vanish at flat
     angles and the block diagonal system is shown to be at least as ill-conditioned
@@ -433,6 +438,46 @@ status:
       sorry_count: 0
       axioms: ["propext", "Quot.sound", "Classical.choice"]
       comparator_config: "comparator.json"
+    - declaration: "planar_kappa_bound_from_spielman_teng"
+      file: "PowerFlowLimits/PlanarSpectral.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound", "Classical.choice"]
+      comparator_config: "comparator.json"
+    - declaration: "grounded_planar_kappa_bound_from_spielman_teng"
+      file: "PowerFlowLimits/PlanarSpectral.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound", "Classical.choice"]
+      comparator_config: "comparator.json"
+    - declaration: "DistantAreas.kappa_bound_combined"
+      file: "PowerFlowLimits/DistantAreas.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound", "Classical.choice"]
+      comparator_config: "comparator.json"
+    - declaration: "DistantAreas.topological_le_combined"
+      file: "PowerFlowLimits/DistantAreas.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound", "Classical.choice"]
+      comparator_config: "comparator.json"
+    - declaration: "DistantAreas.grounded_kappa_bound_combined"
+      file: "PowerFlowLimits/DistantAreas.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound", "Classical.choice"]
+      comparator_config: "comparator.json"
+    - declaration: "CorridorTopology.kappa_bound_combined_beta"
+      file: "PowerFlowLimits/DistantAreas.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound", "Classical.choice"]
+      comparator_config: "comparator.json"
+    - declaration: "corridor_topological_bound_beta_surely"
+      file: "PowerFlowLimits/DistantAreas.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound", "Classical.choice"]
+      comparator_config: "comparator.json"
+    - declaration: "RHSQueryHardness.relativeObservable_hardInput"
+      file: "PowerFlowLimits/RelativeObservable.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound", "Classical.choice"]
+      comparator_config: "comparator.json"
     - declaration: "separator_topological_bound_surely"
       file: "PowerFlowLimits/AnyDistribution.lean"
       sorry_count: 0
@@ -532,9 +577,14 @@ fidelity:
     the invertible balanced space and the resulting product are proved in Lean; the
     tomography and standard hybrid lower bounds are explicit literature premises.
     Success probabilities enter only through those premises. Local observables are
-    restricted to the letter's bus and branch class with a nonzero gap. The
+    restricted to the letter's bus and branch class, and the relative error form
+    assumes that the observable does not vanish on both extreme modes. The
     pass-through instance remains a counterexample to stronger instancewise
-    readings. Planarity is an abstract predicate, and the vertex cost form of the
+    readings. Planarity is an abstract predicate. The eigenvalue bound of Spielman
+    and Teng is a theorem valued premise in Rayleigh quotient form, restricted to
+    graphs on at least two vertices so that a nonzero balanced vector exists. The
+    hop distance of Proposition 1 is mathlib's SimpleGraph.dist on the underlying
+    simple graph. The vertex cost form of the
     Lipton--Tarjan theorem is a theorem valued premise; the planarization, the
     projected separator of size 2 sqrt(8(n+c)), and the resulting bounds are proved.
     The near planar bound is stated above the explicit threshold
@@ -719,7 +769,7 @@ alignment:
       lean: "joint_hard_family_corridor_lower_bound"
       module: "PowerFlowLimits.EndToEnd"
       status: "proved"
-    - source: "Proposition 2(iii), intended local observables"
+    - source: "Scalar readout bound, additive error form of the earlier draft"
       lean: "PaperClaims.proposition2_localObservable"
       module: "PowerFlowLimits.PaperClaims"
       status: "proved"
@@ -790,10 +840,34 @@ alignment:
       lean: "WeightedGraph.treewidth_kappa_bound_of_tree_decomposition_combined"
       module: "PowerFlowLimits.TreeDecomposition"
       status: "proved"
-    - source: "Corollary 1(ii), both terms of the maximum"
+    - source: "Planar separator route of the earlier draft, both terms of the maximum"
       lean: "planar_kappa_bound_from_lipton_tarjan_combined"
       module: "PowerFlowLimits.PlanarSeparator"
       status: "proved-relative-to-cited-result"
+    - source: "Corollary 1(ii), planar bound n / (4 Delta)"
+      lean: "planar_kappa_bound_from_spielman_teng"
+      module: "PowerFlowLimits.PlanarSpectral"
+      status: "proved-relative-to-cited-result"
+    - source: "Corollary 1(ii) for the grounded matrix"
+      lean: "grounded_planar_kappa_bound_from_spielman_teng"
+      module: "PowerFlowLimits.PlanarSpectral"
+      status: "proved-relative-to-cited-result"
+    - source: "Proposition 1, two areas at hop distance d, maximum form"
+      lean: "DistantAreas.kappa_bound_combined"
+      module: "PowerFlowLimits.DistantAreas"
+      status: "proved"
+    - source: "Proposition 1, topology only bound beta d^2 n / |E_C|"
+      lean: "DistantAreas.topological_le_combined"
+      module: "PowerFlowLimits.DistantAreas"
+      status: "proved"
+    - source: "Proposition 1 for a corridor, bound beta n (ell - 1)"
+      lean: "CorridorTopology.topological_le_combined_beta"
+      module: "PowerFlowLimits.DistantAreas"
+      status: "proved"
+    - source: "Proposition 2(iii), relative error below one third"
+      lean: "RHSQueryHardness.relativeObservable_hardInput"
+      module: "PowerFlowLimits.RelativeObservable"
+      status: "proved"
     - source: "Near planar grids: separator of size 2 sqrt(8(n+c))"
       lean: "CrossingSchedule.exists_projectedNearPlanarPartition"
       module: "PowerFlowLimits.PlanarSeparator"
@@ -802,11 +876,11 @@ alignment:
       lean: "CrossingSchedule.nearPlanar_kappa_bound_combined"
       module: "PowerFlowLimits.PlanarSeparator"
       status: "proved-relative-to-cited-result"
-    - source: "Proposition 1, maximum form"
+    - source: "Corridor bound of the submitted version, maximum form with 2 beta^2"
       lean: "corridor_kappa_bound_combined_exact"
       module: "PowerFlowLimits.Corridors"
       status: "proved"
-    - source: "Proposition 1, topology only bound 2 beta^2 n (ell - 1)"
+    - source: "Corridor bound of the submitted version, topology only bound 2 beta^2 n (ell - 1)"
       lean: "corridor_topological_le_combined_exact"
       module: "PowerFlowLimits.Corridors"
       status: "proved"

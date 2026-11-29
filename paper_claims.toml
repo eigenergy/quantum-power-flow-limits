@@ -1,7 +1,7 @@
 schema_version = 1
 challenge_module = "Challenge"
 solution_module = "PowerFlowLimits.PaperClaims"
-expected_claim_count = 32
+expected_claim_count = 36
 expected_nonformal_claim_count = 7
 permitted_axioms = ["propext", "Quot.sound", "Classical.choice"]
 enable_nanoda = true
@@ -33,12 +33,22 @@ external_dependencies = []
 [[claim]]
 name = "PaperClaims.corollary1_planarFromLiptonTarjan"
 status = "proved-relative-to-cited-result"
-summary = "Corollary 1(ii): planar bound with both terms from a planarity certificate"
+summary = "Planar separator route: bound of order root n, the crossing free case of the near planar remark"
 external_dependencies = ["Lipton-Tarjan planar separator theorem"]
 citation = """
 Lipton and Tarjan, A Separator Theorem for Planar Graphs,
 SIAM Journal on Applied Mathematics 36(2), 1979, doi:10.1137/0136016"""
 interface = "LiptonTarjanVertexCostTheorem"
+
+[[claim]]
+name = "PaperClaims.corollary1_planarFromSpielmanTeng"
+status = "proved-relative-to-cited-result"
+summary = "Corollary 1(ii): a planar grid has pseudo condition number at least n / (4 Delta)"
+external_dependencies = ["Spielman-Teng planar Fiedler value bound"]
+citation = """
+Spielman and Teng, Spectral partitioning works: Planar graphs and finite element meshes,
+Linear Algebra and its Applications 421(2-3), 2007, Theorem 3.3, doi:10.1016/j.laa.2006.07.020"""
+interface = "SpielmanTengPlanarFiedlerTheorem"
 
 [[claim]]
 name = "PaperClaims.nearPlanarSeparatorFromCrossingDrawing"
@@ -61,9 +71,15 @@ SIAM Journal on Applied Mathematics 36(2), 1979, doi:10.1137/0136016"""
 interface = "LiptonTarjanVertexCostTheorem"
 
 [[claim]]
+name = "PaperClaims.proposition1_distantAreas"
+status = "proved"
+summary = "Proposition 1: two areas at hop distance d, maximum form and its topology only consequence"
+external_dependencies = []
+
+[[claim]]
 name = "PaperClaims.proposition1_corridor"
 status = "proved"
-summary = "Proposition 1: corridor bound with the maximum form and its topology only consequence"
+summary = "Proposition 1 for a corridor: the areas are joined only by a path, with the constant beta"
 external_dependencies = []
 
 [[claim]]
@@ -117,12 +133,22 @@ external_dependencies = []
 [[claim]]
 name = "PaperClaims.groundedCorollary1_planarFromLiptonTarjan"
 status = "proved-relative-to-cited-result"
-summary = "Corollary 1(ii) for the grounded matrix with half the constant"
+summary = "Planar separator route for the grounded matrix with half the constant"
 external_dependencies = ["Lipton-Tarjan planar separator theorem"]
 citation = """
 Lipton and Tarjan, A Separator Theorem for Planar Graphs,
 SIAM Journal on Applied Mathematics 36(2), 1979, doi:10.1137/0136016"""
 interface = "LiptonTarjanVertexCostTheorem"
+
+[[claim]]
+name = "PaperClaims.groundedCorollary1_planarFromSpielmanTeng"
+status = "proved-relative-to-cited-result"
+summary = "Corollary 1(ii) for the grounded matrix with half the constant"
+external_dependencies = ["Spielman-Teng planar Fiedler value bound"]
+citation = """
+Spielman and Teng, Spectral partitioning works: Planar graphs and finite element meshes,
+Linear Algebra and its Applications 421(2-3), 2007, Theorem 3.3, doi:10.1016/j.laa.2006.07.020"""
+interface = "SpielmanTengPlanarFiedlerTheorem"
 
 [[claim]]
 name = "PaperClaims.groundedProposition1"
@@ -211,10 +237,18 @@ interface = "PaperClaims.ControlledPreparationHybridBound; PaperClaims.PureState
 [[claim]]
 name = "PaperClaims.proposition2_localObservable"
 status = "proved-relative-to-cited-result"
-summary = "Proposition 2(iii): query lower bound and separation for a bus or branch observable"
+summary = "Additive error form of the scalar readout bound: estimates within a quarter of a nonzero gap"
 external_dependencies = ["Controlled preparation oracle hybrid progress bound"]
 citation = "Costa et al., Optimal Scaling Quantum Linear Systems Solver via Discrete Adiabatic Theorem, PRX Quantum 3, 040303, 2022, doi:10.1103/PRXQuantum.3.040303"
 interface = "PaperClaims.ControlledPreparationHybridBound"
+
+[[claim]]
+name = "PaperClaims.proposition2_relativeObservable"
+status = "proved-relative-to-cited-result"
+summary = "Proposition 2(iii): relative error below one third on a bus or branch observable costs kappa queries"
+external_dependencies = ["Preparation oracle pair hybrid progress bound"]
+citation = "Bennett, Bernstein, Brassard, and Vazirani, Strengths and Weaknesses of Quantum Computing, SIAM Journal on Computing 26(5), 1997, doi:10.1137/S0097539796300933"
+interface = "PaperClaims.PreparationPairHybridBound"
 
 [[claim]]
 name = "PaperClaims.inputDependentSolvers_hardPair"

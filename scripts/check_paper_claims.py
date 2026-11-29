@@ -43,7 +43,7 @@ EXPECTED_TOOL_PINS = {
     "Comparator": "71b52ec29e06d4b7d882726553b1ceb99a2499e0",
     "nanoda": "68d5ca9db226849b41a6fff59d796ff19d0a8840",
 }
-EXPECTED_CLAIM_COUNT = 32
+EXPECTED_CLAIM_COUNT = 36
 EXPECTED_NONFORMAL_CLAIMS = [
     ("numerical_corpus_survey", "empirical"),
     ("effective_condition_number_survey", "empirical"),
@@ -255,6 +255,7 @@ def validate_sources(names: list[str]) -> None:
     manifest = load_manifest()
     public_structures = {
         "ControlledPreparationHybridBound",
+        "PreparationPairHybridBound",
         "PureStateTomographyBound",
         "ClassicalSDDSolveBound",
         "DenseLoadingBound",
@@ -290,6 +291,7 @@ def validate_sources(names: list[str]) -> None:
             solution_source,
             (ROOT / "PowerFlowLimits" / "Planarization.lean").read_text(encoding="utf-8"),
             (ROOT / "PowerFlowLimits" / "PlanarSeparator.lean").read_text(encoding="utf-8"),
+            (ROOT / "PowerFlowLimits" / "PlanarSpectral.lean").read_text(encoding="utf-8"),
         ]
     )
     for claim in manifest["claim"]:

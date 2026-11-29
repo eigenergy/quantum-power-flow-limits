@@ -8,6 +8,7 @@ import PowerFlowLimits.ACPowerFlow
 import PowerFlowLimits.AnyDistribution
 import PowerFlowLimits.Corridors
 import PowerFlowLimits.DcOpfNewton
+import PowerFlowLimits.DistantAreas
 import PowerFlowLimits.EndToEnd
 import PowerFlowLimits.EnergyNorm
 import PowerFlowLimits.Grounded
@@ -15,6 +16,8 @@ import PowerFlowLimits.GroundedTransfer
 import PowerFlowLimits.InputDependent
 import PowerFlowLimits.OptimalPowerFlow
 import PowerFlowLimits.PlanarSeparator
+import PowerFlowLimits.PlanarSpectral
+import PowerFlowLimits.RelativeObservable
 import PowerFlowLimits.SpectralHardPair
 import PowerFlowLimits.TreeDecomposition
 
@@ -67,6 +70,19 @@ structure ControlledPreparationHybridBound {d : ℕ}
     (RHSQueryHardness.balancedSolutionMinus pair)
   separated : gap ≤ distance
   progress : condition * distance ≤ constant * qSolve
+
+/-- The external hybrid argument for two right hand side preparation oracles and their
+inverses. The prepared states `first` and `second` are at Euclidean distance `distance`, and an
+algorithm that tells the two oracles apart with constant advantage after `queries` queries
+satisfies `1 ≤ constant * queries * distance`. -/
+structure PreparationPairHybridBound {d : ℕ} (first second : Fin d → ℝ) (queries : ℕ)
+    (distance constant : ℝ) : Prop where
+  first_normalized : RHSQueryHardness.sqNorm first = 1
+  second_normalized : RHSQueryHardness.sqNorm second = 1
+  distance_nonneg : 0 ≤ distance
+  distance_sq : distance ^ 2 = RHSQueryHardness.sqDistance first second
+  constant_pos : 0 < constant
+  progress : 1 ≤ constant * queries * distance
 
 /-- The external pure state tomography lower bound on a finite dimensional real Hilbert space,
 with its norm, error, success probability, and query count made explicit. -/
@@ -260,6 +276,17 @@ theorem corollary1_planarFromLiptonTarjan (Planar : PlanarityPredicate)
   exact planar_kappa_bound_from_lipton_tarjan_combined Planar hLT G hplanar hn Δ bmax
     hdegree hweight hconn
 
+/-- Corollary 1(ii). A planar grid of maximum degree `Δ` has `κ₊(B) ≥ n / (4 Δ)` for every
+positive choice of susceptances, relative to Theorem 3.3 of Spielman and Teng. Parallel branches
+are allowed. -/
+theorem corollary1_planarFromSpielmanTeng (Planar : PlanarityPredicate)
+    (hST : SpielmanTengPlanarFiedlerTheorem Planar) (G : WeightedGraph n m)
+    (hplanar : Planar _ G.toSimpleGraph) (hn : 2 ≤ n) (Δ : ℝ)
+    (hdegree : ∀ i, ((G.incidentEdges i).card : ℝ) ≤ Δ)
+    (hconn : G.CombinatoriallyConnected) :
+    (n : ℝ) / (4 * Δ) ≤ effectiveConditionNumber G (fun _ ↦ 1) := by
+  exact planar_kappa_bound_from_spielman_teng Planar hST G hplanar hn Δ hdegree hconn
+
 /-- The near planar separator. Placing a dummy vertex at each of `c` branch crossings and
 applying the vertex cost form of Lipton--Tarjan gives a separator of at most `2 √(8 (n + c))`
 buses whose two sides each hold at most `2 n / 3` buses. -/
@@ -296,7 +323,42 @@ theorem nearPlanarFromCrossingDrawing {c : ℕ} (Planar : PlanarityPredicate)
   exact schedule.nearPlanar_kappa_bound_combined Planar hLT hplanar hsmall Δ bmax
     hdegree hweight hconn
 
-/-- The macroscopic corridor condition number bound. -/
+/-- Proposition 1. Let `left` and `right` hold at least `β n` buses each and lie at hop distance
+at least `d`, and let `corridorBranches` contain every branch that does not have both ends in
+one of them. Then `κ₊(B) ≥ β d² max{b(E), n b_max} / b(E_C) ≥ β d² n / |E_C|`. -/
+theorem proposition1_distantAreas (G : WeightedGraph n m)
+    (left right : Finset (Fin n)) (d : ℕ) (hd : 0 < d)
+    (hdistance : ∀ u ∈ left, ∀ v ∈ right, d ≤ G.toSimpleGraph.dist u v)
+    (corridorBranches : Finset (Fin m))
+    (hinside : ∀ e ∉ corridorBranches,
+      (G.posEndpoint e ∈ left ∧ G.negEndpoint e ∈ left) ∨
+        (G.posEndpoint e ∈ right ∧ G.negEndpoint e ∈ right))
+    (β : ℝ) (hβ : 0 < β)
+    (hleftSize : β * n ≤ (left.card : ℝ))
+    (hrightSize : β * n ≤ (right.card : ℝ))
+    (emax : Fin m) (hmax : ∀ e, G.weights e ≤ G.weights emax)
+    (hconn : G.CombinatoriallyConnected) :
+    β * (d : ℝ) ^ 2 * max G.totalWeight ((n : ℝ) * G.weights emax) /
+          (∑ e ∈ corridorBranches, G.weights e) ≤
+        effectiveConditionNumber G (fun _ ↦ 1) ∧
+      β * (d : ℝ) ^ 2 * n / (corridorBranches.card : ℝ) ≤
+        β * (d : ℝ) ^ 2 * max G.totalWeight ((n : ℝ) * G.weights emax) /
+          (∑ e ∈ corridorBranches, G.weights e) ∧
+      β * (d : ℝ) ^ 2 * n / (corridorBranches.card : ℝ) ≤
+        effectiveConditionNumber G (fun _ ↦ 1) := by
+  have hn_pos : (0 : ℝ) < n := by
+    exact_mod_cast Fin.pos_iff_nonempty.mpr hconn.nonempty
+  have hleft : left.Nonempty := by
+    rw [← Finset.card_pos]
+    exact_mod_cast lt_of_lt_of_le (mul_pos hβ hn_pos) hleftSize
+  obtain ⟨areas⟩ := exists_distantAreas_of_dist G hconn left right d hd hleft hdistance
+    corridorBranches hinside
+  have hexact := areas.kappa_bound_combined β hβ hleftSize hrightSize emax hconn
+  have hchain := areas.topological_le_combined β hβ hleftSize hrightSize emax hmax hconn
+  exact ⟨hexact, hchain, hchain.trans hexact⟩
+
+/-- Proposition 1 for a corridor. If the two areas are joined only by a path of `ℓ - 1` branches,
+then `κ₊(B) ≥ β (ℓ - 1)² max{b(E), n b_max} / b(E_P) ≥ β n (ℓ - 1)`. -/
 theorem proposition1_corridor (G : WeightedGraph n m)
     (left right : Finset (Fin n)) (ℓ : ℕ) (path : Fin ℓ → Fin n)
     (pathEdges : Finset (Fin m))
@@ -306,20 +368,19 @@ theorem proposition1_corridor (G : WeightedGraph n m)
     (hrightSize : β * n ≤ (right.card : ℝ))
     (emax : Fin m) (hmax : ∀ e, G.weights e ≤ G.weights emax)
     (hconn : G.CombinatoriallyConnected) :
-    2 * β ^ 2 * ((ℓ : ℝ) - 1) ^ 2 *
+    β * ((ℓ : ℝ) - 1) ^ 2 *
         max G.totalWeight ((n : ℝ) * G.weights emax) /
           (∑ e ∈ pathEdges, G.weights e) ≤
       effectiveConditionNumber G (fun _ ↦ 1) ∧
-      2 * β ^ 2 * n * ((ℓ : ℝ) - 1) ≤
-        2 * β ^ 2 * ((ℓ : ℝ) - 1) ^ 2 *
+      β * n * ((ℓ : ℝ) - 1) ≤
+        β * ((ℓ : ℝ) - 1) ^ 2 *
           max G.totalWeight ((n : ℝ) * G.weights emax) /
             (∑ e ∈ pathEdges, G.weights e) ∧
-      2 * β ^ 2 * n * ((ℓ : ℝ) - 1) ≤
+      β * n * ((ℓ : ℝ) - 1) ≤
         effectiveConditionNumber G (fun _ ↦ 1) := by
-  have hexact := corridor_kappa_bound_combined_exact G left right ℓ path pathEdges
-    corridor β hβ hleftSize hrightSize emax hmax hconn
-  have hchain := corridor_topological_le_combined_exact G left right ℓ path pathEdges
-    corridor β hβ emax hmax
+  have hexact := corridor.kappa_bound_combined_beta β hβ hleftSize hrightSize emax hconn
+  have hchain := corridor.topological_le_combined_beta β hβ hleftSize hrightSize emax hmax
+    hconn
   exact ⟨hexact, hchain, hchain.trans hexact⟩
 
 /-- The topology only term of Theorem 1 holds with probability one for random positive
@@ -343,8 +404,8 @@ theorem anyDistribution_separator {sample : Type*} [MeasurableSpace sample]
   exact separator_topological_bound_surely measure G weight hpositive A X B s Δ β hcover
     hdisjoint hnoCrossing hX hdegree hβ hβhalf hA hB hconn
 
-/-- The topology only bound of Proposition 1 holds with probability one for random positive
-susceptances under any joint distribution. -/
+/-- The topology only bound of Proposition 1 for a corridor holds with probability one for
+random positive susceptances under any joint distribution. -/
 theorem anyDistribution_corridor {sample : Type*} [MeasurableSpace sample]
     (measure : MeasureTheory.Measure sample) [MeasureTheory.IsProbabilityMeasure measure]
     (G : WeightedGraph n m) (weight : sample → Fin m → ℝ)
@@ -356,9 +417,9 @@ theorem anyDistribution_corridor {sample : Type*} [MeasurableSpace sample]
     (hleftSize : β * n ≤ (left.card : ℝ))
     (hrightSize : β * n ≤ (right.card : ℝ))
     (hconn : G.CombinatoriallyConnected) :
-    measure.real {ω | 2 * β ^ 2 * n * ((ℓ : ℝ) - 1) ≤
+    measure.real {ω | β * n * ((ℓ : ℝ) - 1) ≤
       effectiveConditionNumber (G.withWeights (weight ω) (hpositive ω)) (fun _ ↦ 1)} = 1 := by
-  exact corridor_topological_bound_surely measure G weight hpositive left right ℓ path
+  exact corridor_topological_bound_beta_surely measure G weight hpositive left right ℓ path
     pathEdges corridor β hβ hleftSize hrightSize hconn
 
 /-- The pseudo condition number is the condition number of `B` on balanced injections. If
@@ -452,23 +513,43 @@ theorem groundedCorollary1_planarFromLiptonTarjan (Planar : PlanarityPredicate)
     Δ bmax hn P.cover P.disjoint_union_right P.no_left_right_branch P.separator_card_le
     P.left_card_le P.right_card_le hdegree hweight hconn
 
+/-- Corollary 1(ii) for the grounded matrix with half the constant, relative to Theorem 3.3 of
+Spielman and Teng. -/
+theorem groundedCorollary1_planarFromSpielmanTeng (Planar : PlanarityPredicate)
+    (hST : SpielmanTengPlanarFiedlerTheorem Planar) (G : WeightedGraph n m) (slack : Fin n)
+    (hplanar : Planar _ G.toSimpleGraph) (hn : 2 ≤ n) (Δ : ℝ)
+    (hdegree : ∀ i, ((G.incidentEdges i).card : ℝ) ≤ Δ)
+    (hconn : G.CombinatoriallyConnected) :
+    (n : ℝ) / (8 * Δ) ≤ groundedConditionNumber G slack := by
+  exact grounded_planar_kappa_bound_from_spielman_teng Planar hST G slack hplanar hn Δ
+    hdegree hconn
+
 /-- Proposition 1 for the grounded matrix with half the constant. -/
 theorem groundedProposition1 (G : WeightedGraph n m) (slack : Fin n)
-    (left right : Finset (Fin n)) (ℓ : ℕ) (path : Fin ℓ → Fin n)
-    (pathEdges : Finset (Fin m))
-    (corridor : CorridorTopology G left right ℓ path pathEdges)
+    (left right : Finset (Fin n)) (d : ℕ) (hd : 0 < d)
+    (hdistance : ∀ u ∈ left, ∀ v ∈ right, d ≤ G.toSimpleGraph.dist u v)
+    (corridorBranches : Finset (Fin m))
+    (hinside : ∀ e ∉ corridorBranches,
+      (G.posEndpoint e ∈ left ∧ G.negEndpoint e ∈ left) ∨
+        (G.posEndpoint e ∈ right ∧ G.negEndpoint e ∈ right))
     (β : ℝ) (hβ : 0 < β)
     (hleftSize : β * n ≤ (left.card : ℝ))
     (hrightSize : β * n ≤ (right.card : ℝ))
-    (branch : Fin m)
+    (emax : Fin m) (hmax : ∀ e, G.weights e ≤ G.weights emax)
     (hconn : G.CombinatoriallyConnected) :
-    max (β ^ 2 * ((ℓ : ℝ) - 1) ^ 2 * G.totalWeight / (∑ e ∈ pathEdges, G.weights e))
-        (max (β ^ 2 * ((ℓ : ℝ) - 1) ^ 2 * ((n : ℝ) * G.weights branch) /
-            (∑ e ∈ pathEdges, G.weights e))
-          (β ^ 2 * n * ((ℓ : ℝ) - 1))) ≤
+    max (β / 2 * (d : ℝ) ^ 2 * G.totalWeight / (∑ e ∈ corridorBranches, G.weights e))
+        (max (β / 2 * (d : ℝ) ^ 2 * ((n : ℝ) * G.weights emax) /
+            (∑ e ∈ corridorBranches, G.weights e))
+          (β / 2 * (d : ℝ) ^ 2 * n / (corridorBranches.card : ℝ))) ≤
       groundedConditionNumber G slack := by
-  exact grounded_corridor_kappa_bound_combined G slack left right ℓ path pathEdges corridor
-    β hβ hleftSize hrightSize branch hconn
+  have hn_pos : (0 : ℝ) < n := by
+    exact_mod_cast Fin.pos_iff_nonempty.mpr hconn.nonempty
+  have hleft : left.Nonempty := by
+    rw [← Finset.card_pos]
+    exact_mod_cast lt_of_lt_of_le (mul_pos hβ hn_pos) hleftSize
+  obtain ⟨areas⟩ := exists_distantAreas_of_dist G hconn left right d hd hleft hdistance
+    corridorBranches hinside
+  exact areas.grounded_kappa_bound_combined slack β hβ hleftSize hrightSize emax hmax hconn
 
 /-- A connected weighted Laplacian with distinct extreme eigenvalues supplies the complete
 canonical hard pair certificate. -/
@@ -907,6 +988,72 @@ theorem proposition2_localObservable
       else (RHSQueryHardness.balancedSolutionMinus pair i) ^ 2)
       estimatePlus estimateMinus gamma hexact hplus hminus
   · exact (hgamma _hgamma).elim
+
+/-- Proposition 2(iii). The third injection `p₀ = u` has the normalized solution `u`. For a bus or
+branch observable that does not vanish on both modes, one of the hard inputs `p±` lies within
+`1 / κ` of `p₀`, estimates of relative error `δ < 1 / 3` of the observable on the two solutions
+never coincide, and the hybrid premise for that pair of inputs gives `κ / C` queries. -/
+theorem proposition2_relativeObservable (G : WeightedGraph n m)
+    (hardPair : GraphHardPairCertificate G) (isBranch : Bool) (i j : Fin n)
+    (hseen :
+      (if isBranch then hardPair.pair.fast i - hardPair.pair.fast j
+        else hardPair.pair.fast i) ≠ 0 ∨
+      (if isBranch then hardPair.pair.slow i - hardPair.pair.slow j
+        else hardPair.pair.slow i) ≠ 0)
+    (δ : ℝ) (hδ : δ < 1 / 3) :
+    G.laplacian (fun _ ↦ 1) *ᵥ
+        ((1 / laplacianEigenvalueMax G (fun _ ↦ 1)) • hardPair.pair.fast) =
+      hardPair.pair.fast ∧
+      ∃ input solution : Fin n → ℝ,
+        ((input = RHSQueryHardness.balancedPreparedPlus hardPair.pair
+              (effectiveConditionNumber G (fun _ ↦ 1)) ∧
+            solution = RHSQueryHardness.balancedSolutionPlus hardPair.pair) ∨
+          (input = RHSQueryHardness.balancedPreparedMinus hardPair.pair
+              (effectiveConditionNumber G (fun _ ↦ 1)) ∧
+            solution = RHSQueryHardness.balancedSolutionMinus hardPair.pair)) ∧
+        effectiveConditionNumber G (fun _ ↦ 1) ^ 2 *
+            RHSQueryHardness.sqDistance input hardPair.pair.fast ≤ 1 ∧
+        (∀ estimateFast estimate : ℝ,
+          |estimateFast -
+              (if isBranch then (hardPair.pair.fast i - hardPair.pair.fast j) ^ 2
+                else (hardPair.pair.fast i) ^ 2)| ≤
+            δ * (if isBranch then (hardPair.pair.fast i - hardPair.pair.fast j) ^ 2
+                else (hardPair.pair.fast i) ^ 2) →
+          |estimate -
+              (if isBranch then (solution i - solution j) ^ 2 else (solution i) ^ 2)| ≤
+            δ * (if isBranch then (solution i - solution j) ^ 2 else (solution i) ^ 2) →
+          estimateFast ≠ estimate) ∧
+        ∀ (queries : ℕ) (distance constant : ℝ),
+          PreparationPairHybridBound input hardPair.pair.fast queries distance constant →
+            effectiveConditionNumber G (fun _ ↦ 1) / constant ≤ queries := by
+  have hcondition := hardPair.condition_pos
+  have hmax_ne : laplacianEigenvalueMax G (fun _ ↦ 1) ≠ 0 := by
+    intro hzero
+    unfold effectiveConditionNumber at hcondition
+    rw [hzero, zero_div] at hcondition
+    exact lt_irrefl 0 hcondition
+  refine ⟨?_, ?_⟩
+  · funext k
+    simp only [Matrix.mulVec, dotProduct, Pi.smul_apply, smul_eq_mul]
+    calc ∑ l, G.laplacian (fun _ ↦ 1) k l *
+          (1 / laplacianEigenvalueMax G (fun _ ↦ 1) * hardPair.pair.fast l)
+        = 1 / laplacianEigenvalueMax G (fun _ ↦ 1) *
+            ∑ l, G.laplacian (fun _ ↦ 1) k l * hardPair.pair.fast l := by
+          rw [Finset.mul_sum]
+          exact Finset.sum_congr rfl fun l _ ↦ by ring
+      _ = 1 / laplacianEigenvalueMax G (fun _ ↦ 1) *
+            (laplacianEigenvalueMax G (fun _ ↦ 1) * hardPair.pair.fast k) := by
+          rw [hardPair.fastEigen k]
+      _ = hardPair.pair.fast k := by
+          rw [← mul_assoc, one_div, inv_mul_cancel₀ hmax_ne, one_mul]
+  · obtain ⟨input, solution, hcases, hclose, hseparated⟩ :=
+      RHSQueryHardness.relativeObservable_hardInput hardPair.pair
+        (effectiveConditionNumber G (fun _ ↦ 1)) hcondition isBranch i j hseen δ hδ
+    refine ⟨input, solution, hcases, hclose, hseparated, ?_⟩
+    intro queries distance constant hybrid
+    exact RHSQueryHardness.preparationPair_query_lower_bound queries distance constant
+      (effectiveConditionNumber G (fun _ ↦ 1)) _ hcondition hybrid.constant_pos
+      hybrid.distance_nonneg hybrid.distance_sq hclose hybrid.progress
 
 /-- Input dependent solvers on the hard pair. The effective condition number never exceeds
 `κ₊`, and it equals `κ₊` on both hard solutions for every `ε < 1 / √2`. -/

@@ -8,6 +8,8 @@ import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+import Mathlib.Combinatorics.SimpleGraph.Metric
 import Mathlib.Data.Matrix.Block
 import Mathlib.Probability.Moments.SubGaussian
 import Mathlib.Tactic
@@ -423,6 +425,12 @@ def LiptonTarjanVertexCostTheorem (Planar : PlanarityPredicate) : Prop :=
     (∀ v, 0 ≤ cost v) → (∑ v, cost v) ≤ 1 → Planar V H →
       Nonempty (VertexCostPartition H cost)
 
+def SpielmanTengPlanarFiedlerTheorem (Planar : PlanarityPredicate) : Prop :=
+  ∀ (V : Type) [Fintype V] [DecidableEq V] (H : SimpleGraph V) [DecidableRel H.Adj] (Δ : ℝ),
+    2 ≤ Fintype.card V → Planar V H → (∀ v, (H.degree v : ℝ) ≤ Δ) →
+      ∃ x : V → ℝ, ∑ v, x v = 0 ∧ 0 < ∑ v, x v ^ 2 ∧
+        (Fintype.card V : ℝ) * (x ⬝ᵥ (H.lapMatrix ℝ *ᵥ x)) ≤ 8 * Δ * ∑ v, x v ^ 2
+
 namespace PaperClaims
 
 structure ControlledPreparationHybridBound {d : ℕ}
@@ -452,6 +460,15 @@ structure ControlledPreparationHybridBound {d : ℕ}
     (RHSQueryHardness.balancedSolutionMinus pair)
   separated : gap ≤ distance
   progress : condition * distance ≤ constant * qSolve
+
+structure PreparationPairHybridBound {d : ℕ} (first second : Fin d → ℝ) (queries : ℕ)
+    (distance constant : ℝ) : Prop where
+  first_normalized : RHSQueryHardness.sqNorm first = 1
+  second_normalized : RHSQueryHardness.sqNorm second = 1
+  distance_nonneg : 0 ≤ distance
+  distance_sq : distance ^ 2 = RHSQueryHardness.sqDistance first second
+  constant_pos : 0 < constant
+  progress : 1 ≤ constant * queries * distance
 
 structure PureStateTomographyBound {index state : Type*}
     [NormedAddCommGroup state] [InnerProductSpace ℝ state] [FiniteDimensional ℝ state]

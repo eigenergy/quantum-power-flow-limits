@@ -7,9 +7,10 @@ Every proof rests on only the standard axioms (`propext`, `Classical.choice`,
 `Quot.sound`). `Challenge.lean` contains intentional `sorry` placeholders for
 statement comparison and is not part of that claim.
 
-`PowerFlowLimits/PaperClaims.lean` is the public claim surface. Its 32
+`PowerFlowLimits/PaperClaims.lean` is the public claim surface. Its 36
 wrappers and their statuses are fixed in `paper_claims.toml`. Cited
-separator, quantum query, classical SDD solve, and dense loading results
+separator, planar eigenvalue, quantum query, classical SDD solve, and dense
+loading results
 enter as explicit theorem arguments. Lean checks every deduction from those
 arguments. The same manifest freezes the empirical and discussion claims
 that are not presented as Lean theorems.
@@ -38,7 +39,7 @@ retained numerical survey still stores its query diagnostics under the key
 |---|---|---|
 | Setup, κ₊ = ‖B‖₂‖B⁺‖₂ on balanced injections | `balanced_solve_norm_bounds` | `EnergyNorm.lean` |
 | Setup, grounded matrix: interlacing, trace, half of Lemma 1(i) | `groundedEigenvalueMin_le_lambda2`, `totalWeight_le_grounded_trace`, `half_lemma1_le_groundedEigenvalueMax` | `Grounded.lean`, `GroundedTransfer.lean` |
-| Setup, each bound holds for κ₂(B_r) with its constant halved | `groundedConditionNumber_ge_of_lambda2_mul_le`, `cut_totalWeight_bound_le_groundedConditionNumber`, `cut_edge_bound_le_groundedConditionNumber`, `grounded_separator_kappa_bound_combined`, `WeightedGraph.grounded_treewidth_kappa_bound_of_tree_decomposition`, `grounded_planar_kappa_bound_of_lipton_partition`, `grounded_corridor_kappa_bound_combined` | `Grounded.lean`, `GroundedTransfer.lean` |
+| Setup, each bound holds for κ₂(B_r) with its constant halved | `groundedConditionNumber_ge_of_lambda2_mul_le`, `cut_totalWeight_bound_le_groundedConditionNumber`, `cut_edge_bound_le_groundedConditionNumber`, `grounded_separator_kappa_bound_combined`, `WeightedGraph.grounded_treewidth_kappa_bound_of_tree_decomposition`, `grounded_planar_kappa_bound_from_spielman_teng`, `DistantAreas.grounded_kappa_bound_combined` | `Grounded.lean`, `GroundedTransfer.lean`, `PlanarSpectral.lean`, `DistantAreas.lean` |
 | Fact (F3), energy norm and Euclidean accuracy | `euclidean_error_le_energy_error`, `euclidean_accuracy_of_scaled_energy_accuracy` | `EnergyNorm.lean` |
 | Classical SDD structure | `WeightedGraph.unitLaplacian_isSDD` | `Laplacian.lean` |
 | Lemma 1(i), trace form | `two_totalWeight_div_le_lambdaMax` | `Eigenvalues.lean` |
@@ -50,16 +51,20 @@ retained numerical survey still stores its query diagnostics under the key
 | Corollary 1(i), bound | `WeightedGraph.treewidth_kappa_bound_of_tree_decomposition_combined` | `TreeDecomposition.lean` |
 | Corollary 1(i), centroid and bag existence | `RootedTreeDecomposition.exists_balanced_bag` | `TreeDecomposition.lean` |
 | Connected edge count `m >= n - 1` | `WeightedGraph.card_sub_one_le_edges` | `Connectivity.lean` |
-| Corollary 1(ii) | `planar_kappa_bound_from_lipton_tarjan_combined`, `sqrt_eight_mul_card_le_sixth` | `PlanarSeparator.lean`, `Separators.lean` |
+| Corollary 1(ii), planar bound n/(4Δ) | `SpielmanTengPlanarFiedlerTheorem`, `exists_heaviestPair_lambda2_mul_card_le`, `planar_kappa_bound_from_spielman_teng` | `PlanarSpectral.lean` |
+| Planar separator route, bound of order √n (the crossing free case of the near planar remark) | `planar_kappa_bound_from_lipton_tarjan_combined`, `sqrt_eight_mul_card_le_sixth` | `PlanarSeparator.lean`, `Separators.lean` |
 | Near planar grids, separator of size 2√(8(n+c)) | `CrossingSchedule.exists_projectedNearPlanarPartition` | `PlanarSeparator.lean` |
 | Near planar grids, bound | `CrossingSchedule.nearPlanar_kappa_bound_combined` | `PlanarSeparator.lean` |
-| Proposition 1, maximum form and the bound 2β²n(ℓ-1) | `corridor_kappa_bound_combined_exact`, `corridor_topological_le_combined_exact`, `corridor_family_isBigOmega_quadratic` | `Corridors.lean` |
-| The bounds need no line data and hold under any joint distribution | `separator_topological_bound_surely`, `corridor_topological_bound_surely` | `AnyDistribution.lean` |
+| Proposition 1, two areas at hop distance d | `DistantAreas`, `exists_distantAreas_of_dist`, `DistantAreas.lambda2_mul_le`, `DistantAreas.kappa_bound_combined`, `DistantAreas.topological_le_combined` | `DistantAreas.lean` |
+| Proposition 1 for a corridor, bound βn(ℓ-1) | `CorridorTopology.distantAreas`, `CorridorTopology.kappa_bound_combined_beta`, `CorridorTopology.topological_le_combined_beta` | `DistantAreas.lean` |
+| Corridor bound of the submitted version, constant 2β² | `corridor_kappa_bound_combined_exact`, `corridor_topological_le_combined_exact`, `corridor_family_isBigOmega_quadratic` | `Corridors.lean` |
+| The bounds need no line data and hold under any joint distribution | `separator_topological_bound_surely`, `corridor_topological_bound_beta_surely` | `AnyDistribution.lean`, `DistantAreas.lean` |
 | Proposition 2, hard pair p± and its solutions | `RHSQueryHardness.prepared_sqDistance`, `preparationOracle_gap_sq`, `solution_sqDistance`, `SpectralHardPair.exists_balancedModePair_laplacian_inverse` | `QueryHardness.lean`, `SpectralHardPair.lean` |
 | Proposition 2, an output of accuracy ε < 1/√2 tells p₊ from p₋ | `RHSQueryHardness.hardPair_accurate_output_separates` | `InputDependent.lean` |
 | Proposition 2(i), Ω(κ) queries | `RHSQueryHardness.hybrid_distance_le`, `rhs_query_lower_bound` | `QueryHardness.lean` |
 | Proposition 2(ii), pipeline readout product | `normalized_rhs_reaches_every_target`, `clean_qls_worst_case_product` (+ `_grid`, `_corridor`), `clean_qls_grid_product_exceeds_nearly_linear` | `EndToEnd.lean` |
-| Proposition 2(iii), bus and branch observables | `RHSQueryHardness.bus_observable_gap`, `branch_observable_gap`, `estimates_separated_of_quarter_gap` | `QueryHardness.lean` |
+| Proposition 2(iii), bus and branch observables in relative error | `RHSQueryHardness.balancedPreparedPlus_sqDistance_fast`, `relative_estimates_distinguish`, `relativeObservable_hardInput`, `preparationPair_query_lower_bound` | `RelativeObservable.lean` |
+| Additive error form of the scalar readout bound | `RHSQueryHardness.bus_observable_gap`, `branch_observable_gap`, `estimates_separated_of_quarter_gap` | `QueryHardness.lean` |
 | Corridor lower bound versus classical upper bound | `worst_case_corridor_qls_exceeds_classical` | `EndToEnd.lean` |
 | Instancewise query counterexample | `DiagonalQLSAlgorithm.zero_query_solver_at_arbitrary_condition` | `Counterexamples.lean` |
 | Substituting κ = Ω(n) into the HHL criterion | `hhl_criterion_readout_bound`, `hhl_criterion_no_readout_level` | `InputDependent.lean` |
@@ -89,13 +94,28 @@ conditioning theorems derive spectral positivity rather than assume it.
 
 Corollary 1(i) is proved from a standard rooted tree decomposition,
 including the weighted centroid argument that produces the balanced bag and
-the greedy grouping that produces the separation. Corollary 1(ii) and the
-near planar extension take the vertex cost form of the cited Lipton--Tarjan
-theorem as an explicit premise, `LiptonTarjanVertexCostTheorem`, stated for
-an abstract planarity predicate, because that theorem is not in mathlib.
-Everything from that premise to the bound is proved, including the
-planarization of a drawing with crossings and the projection of the
-separator back to the original buses.
+the greedy grouping that produces the separation. Corollary 1(ii) takes
+Theorem 3.3 of Spielman and Teng (a planar graph of maximum degree Δ has
+Fiedler value at most 8Δ/n) as an explicit premise,
+`SpielmanTengPlanarFiedlerTheorem`, stated in Rayleigh quotient form for an
+abstract planarity predicate and for mathlib's `SimpleGraph.lapMatrix`.
+The grid may have parallel branches. The proof merges them, which leaves
+the susceptance matrix unchanged, and compares with the heaviest merged
+branch. The near planar extension takes the vertex cost form of the cited
+Lipton--Tarjan theorem as an explicit premise,
+`LiptonTarjanVertexCostTheorem`. Neither theorem is in mathlib. Everything
+from each premise to the bound is proved, including the planarization of a
+drawing with crossings and the projection of the separator back to the
+original buses.
+
+Proposition 1 is stated for two bus sets at hop distance at least `d`,
+measured by `SimpleGraph.dist` in the underlying graph. The proof needs
+only a function that vanishes on the first set, is at least `d` on the
+second, and changes by at most one along a branch. `DistantAreas` records
+such a function, `exists_distantAreas_of_dist` builds it from the graph
+distance, and `CorridorTopology.distantAreas` builds it from the path of a
+corridor, which recovers the corridor of the submitted version with the
+constant β in place of 2β².
 
 The grounded matrix needs no extra assumption. Interlacing, the trace bound
 tr(B_r) ≥ b(E), and the retained endpoint of a heaviest branch give half of
@@ -158,7 +178,14 @@ eigenvalue one; its radial mode has eigenvalue `n`. Local bus and branch
 observable gaps are proved in `QueryHardness.lean`, and
 `PaperClaims.proposition2_localObservable` composes their quarter-gap
 distinction with the fixed solve schedule's `Omega(kappa)` right hand side
-query bound. The DC OPF module derives the first and second directional
+query bound. The letter now states part (iii) in relative error.
+`RelativeObservable.lean` adds the third injection `p₀ = u`, proves that it
+lies within `1/kappa` of each of `p±`, and proves that the observable takes
+two values on the three injections that differ by a factor of at least two,
+so that estimates of relative error below `1/3` tell two of the inputs
+apart. `PaperClaims.proposition2_relativeObservable` combines this with the
+hybrid premise `PreparationPairHybridBound` for that pair of inputs. The DC
+OPF module derives the first and second directional
 derivatives of the two-sided branch-flow log barrier and proves that its
 angle Hessian is a positive weighted Laplacian at every strictly feasible
 iterate.
@@ -190,7 +217,10 @@ accuracy into Euclidean accuracy. `CutBounds.lean` is Lemma 1;
 `Separators.lean` is Theorem 1 and Corollary 1 with the topology only and
 sharp variants; `TreeDecomposition.lean` builds the balanced bag;
 `Planarization.lean` and `PlanarSeparator.lean` treat planar and near planar
-grids; `Corridors.lean` is Proposition 1. `Grounded.lean` and
+grids; `PlanarSpectral.lean` is the planar bound of Corollary 1(ii);
+`DistantAreas.lean` is Proposition 1, with `Corridors.lean` holding the
+corridor structure and the bound of the submitted version; `Rayleigh.lean`
+holds the shared Rayleigh bounds on λ₂. `Grounded.lean` and
 `GroundedTransfer.lean` prove the grounded matrix results.
 `AnyDistribution.lean` states the topology only bounds for random line data,
 and `Random.lean` keeps the Hoeffding result of the submitted version.
@@ -206,7 +236,7 @@ those modes and the balanced inverse from an actual weighted graph.
 number result, and the HHL criterion arithmetic. `ACPowerFlow.lean` and
 `ACFlatStart.lean` treat the first AC Newton system. `OptimalPowerFlow.lean`
 and `DcOpfNewton.lean` treat the DC-OPF barrier block and Proposition 3.
-`PaperClaims.lean` contains the 32 public wrappers. `experiments/` contains
+`PaperClaims.lean` contains the 36 public wrappers. `experiments/` contains
 the pinned 78 case publication survey, the validator, and the generated
 summaries. The retained run covers all 66 canonical PGLib cases and 132
 operating variants. Within the canonical PGLib cases, 61 separator
@@ -280,7 +310,7 @@ checker.
 
 ## Independent verification with Comparator
 
-[`Challenge.lean`](Challenge.lean) contains exactly the 32 trusted theorem
+[`Challenge.lean`](Challenge.lean) contains exactly the 36 trusted theorem
 statements. It imports only the independent, mathlib-based definitions in
 `Challenge/Definitions.lean`. Comparator checks
 `PowerFlowLimits/PaperClaims.lean` against that surface. The generated
