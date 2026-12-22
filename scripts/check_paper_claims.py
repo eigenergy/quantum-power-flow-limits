@@ -19,6 +19,7 @@ CHALLENGE = ROOT / "Challenge.lean"
 DEFINITIONS = ROOT / "Challenge" / "Definitions.lean"
 SOLUTION = ROOT / "PowerFlowLimits" / "PaperClaims.lean"
 WORKFLOW = ROOT / ".github" / "workflows" / "verification.yml"
+TOOLCHAIN = ROOT / "lean-toolchain"
 
 ALLOWED_STATUSES = {
     "proved",
@@ -33,21 +34,29 @@ EXPECTED_ACTIONS = Counter(
     {
         "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1": 3,
         "leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9": 1,
-        "actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e": 1,
-        "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97": 2,
+        "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97": 3,
     }
 )
-EXPECTED_TOOL_PINS = {
-    "landrun": "5ed4a3db3a4ad930d577215c6b9abaa19df7f99f",
-    "lean4export": "d065b0009aed0520e9e99752847a33b337661690",
-    "Comparator": "71b52ec29e06d4b7d882726553b1ceb99a2499e0",
-    "nanoda": "68d5ca9db226849b41a6fff59d796ff19d0a8840",
-}
+# Comparator, its exporter and every kernel it runs ship with the Lean toolchain.
+# Releases before v4.33.1 lack kernel soundness fixes from July and August 2026.
+EXPECTED_TOOLCHAIN = "leanprover/lean4:v4.37.1"
+COMPARATOR_COMMAND = "run: lake comparator --paranoid"
+DISCARD_BUILD_COMMAND = "run: rm -rf .lake/build"
+# Each of these compiles or loads the solution outside Comparator's sandbox.
+UNSANDBOXED_SOLUTION_COMMANDS = (
+    "lake build PowerFlowLimits",
+    "lake build Challenge",
+    "lake build qpf-check",
+    "lake lint",
+    "lake env leanchecker",
+    "scripts/audit_lean_trust.py",
+)
+EXPECTED_CLAIM_COUNT = 36
 EXPECTED_NONFORMAL_CLAIMS = [
     ("numerical_corpus_survey", "empirical"),
-    ("near_planar_extension", "discussion-not-formalized"),
-    ("full_ac_newton_systems", "discussion-not-formalized"),
-    ("full_opf_kkt_ipm_systems", "discussion-not-formalized"),
+    ("effective_condition_number_survey", "empirical"),
+    ("newton_iterations_beyond_flat_start", "discussion-not-formalized"),
+    ("quantum_interior_point_costs", "discussion-not-formalized"),
     ("complexity_class_statements", "discussion-not-formalized"),
     ("unit_commitment", "discussion-not-formalized"),
     ("hybrid_algorithms", "discussion-not-formalized"),
@@ -68,12 +77,14 @@ def load_manifest() -> dict[str, object]:
 
 
 def expected_config(manifest: dict[str, object], names: list[str]) -> dict[str, object]:
+    # `lake comparator --paranoid` always runs the nanoda bundled with Lean, so the
+    # manifest's `enable_nanoda` is enforced by COMPARATOR_COMMAND. Repeating it here
+    # would make Lake look for a separately installed `nanoda_bin` instead.
     return {
         "challenge_module": manifest["challenge_module"],
         "solution_module": manifest["solution_module"],
         "theorem_names": names,
         "permitted_axioms": manifest["permitted_axioms"],
-        "enable_nanoda": manifest["enable_nanoda"],
     }
 
 
@@ -110,8 +121,8 @@ def validate_manifest(manifest: dict[str, object]) -> list[str]:
     if not isinstance(claims, list):
         fail("claim must be an array of tables")
     expected_count = manifest["expected_claim_count"]
-    if not isinstance(expected_count, int) or expected_count != 17:
-        fail("expected_claim_count must be 17")
+    if not isinstance(expected_count, int) or expected_count != EXPECTED_CLAIM_COUNT:
+        fail(f"expected_claim_count must be {EXPECTED_CLAIM_COUNT}")
     if len(claims) != expected_count:
         fail(f"manifest contains {len(claims)} claims; expected {expected_count}")
 
@@ -155,7 +166,7 @@ def validate_manifest(manifest: dict[str, object]) -> list[str]:
                 fail(f"{name} does not name its Lean premise interface")
             interfaces = [item.strip() for item in interface.split(";")]
             if not all(
-                re.fullmatch(r"PaperClaims\.[A-Za-z][A-Za-z0-9_]*", item)
+                re.fullmatch(r"(?:PaperClaims\.)?[A-Za-z][A-Za-z0-9_]*", item)
                 for item in interfaces
             ):
                 fail(f"{name} has an invalid Lean premise interface")
@@ -253,33 +264,56 @@ def validate_sources(names: list[str]) -> None:
 
     manifest = load_manifest()
     public_structures = {
-        "LiptonTarjanPartition",
         "ControlledPreparationHybridBound",
+        "PreparationPairHybridBound",
         "PureStateTomographyBound",
         "ClassicalSDDSolveBound",
         "DenseLoadingBound",
         "GraphHardPairCertificate",
+        "CorridorTopology",
+        "CrossingSchedule",
+        "VertexCostPartition",
+    }
+    library_sources = {
+        "CorridorTopology": "Corridors.lean",
+        "CrossingSchedule": "Planarization.lean",
+        "VertexCostPartition": "PlanarSeparator.lean",
     }
     for structure_name in public_structures:
         pattern = re.compile(
             rf"^structure\s+{re.escape(structure_name)}\b.*?"
-            rf"(?=\n\n(?:/--|structure |theorem |end ))",
+            rf"(?=\n\n(?:/--|structure |theorem |namespace |abbrev |def |end ))",
             re.MULTILINE | re.DOTALL,
         )
         challenge_match = pattern.search(definitions_source)
-        solution_match = pattern.search(solution_source)
+        structure_source = solution_source
+        if structure_name in library_sources:
+            structure_source = (
+                ROOT / "PowerFlowLimits" / library_sources[structure_name]
+            ).read_text(encoding="utf-8")
+        solution_match = pattern.search(structure_source)
         if challenge_match is None or solution_match is None:
             fail(f"could not extract public structure {structure_name}")
         if challenge_match.group().strip() != solution_match.group().strip():
             fail(f"public structure {structure_name} differs between claim environments")
+    solution_declarations = "\n".join(
+        [
+            solution_source,
+            (ROOT / "PowerFlowLimits" / "Planarization.lean").read_text(encoding="utf-8"),
+            (ROOT / "PowerFlowLimits" / "PlanarSeparator.lean").read_text(encoding="utf-8"),
+            (ROOT / "PowerFlowLimits" / "PlanarSpectral.lean").read_text(encoding="utf-8"),
+        ]
+    )
     for claim in manifest["claim"]:
         if claim["status"] != "proved-relative-to-cited-result":
             continue
         for interface in claim["interface"].split(";"):
             local_name = interface.strip().removeprefix("PaperClaims.")
-            declaration = re.compile(rf"^structure\s+{re.escape(local_name)}\b", re.MULTILINE)
+            declaration = re.compile(
+                rf"^(?:abbrev|def|structure)\s+{re.escape(local_name)}\b", re.MULTILINE
+            )
             if not declaration.search(definitions_source) or not declaration.search(
-                solution_source
+                solution_declarations
             ):
                 fail(f"{claim['name']} names an interface absent from one claim environment")
             claim_local_name = claim["name"].removeprefix("PaperClaims.")
@@ -308,9 +342,10 @@ def validate_workflow() -> None:
     )
     if actions != EXPECTED_ACTIONS:
         fail("verification workflow action pins have drifted")
-    for tool, revision in EXPECTED_TOOL_PINS.items():
-        if source.count(revision) != 1:
-            fail(f"verification workflow {tool} pin is missing or duplicated")
+    if TOOLCHAIN.read_text(encoding="utf-8").strip() != EXPECTED_TOOLCHAIN:
+        fail(f"lean-toolchain must be {EXPECTED_TOOLCHAIN}")
+    if "no-sandbox" in source:
+        fail("verification workflow must not disable Comparator's sandbox")
     required_fragments = (
         "lake build PowerFlowLimits --wfail",
         "lake build qpf-check",
@@ -320,12 +355,9 @@ def validate_workflow() -> None:
         "lake lint",
         "lake env leanchecker",
         "scripts/audit_lean_trust.py",
-        "sudo systemd-run",
-        "RestrictAddressFamilies=AF_UNIX",
-        'cp "$GITHUB_WORKSPACE/lean-toolchain" "$RUNNER_TEMP/comparator/lean-toolchain"',
-        "cargo build --locked --release",
-        'LAKE_BIN="$(command -v lake)"',
-        '"$LAKE_BIN" env "$RUNNER_TEMP/comparator/.lake/build/bin/comparator" comparator.json',
+        "--no-install-recommends bubblewrap",
+        COMPARATOR_COMMAND,
+        DISCARD_BUILD_COMMAND,
         "experiments/validate_survey.py",
         "--publication",
         "--check-derived",
@@ -333,6 +365,16 @@ def validate_workflow() -> None:
     missing = [fragment for fragment in required_fragments if fragment not in source]
     if missing:
         fail(f"verification workflow is missing required gates: {missing!r}")
+    comparator_position = source.index(COMPARATOR_COMMAND)
+    if source.index(DISCARD_BUILD_COMMAND) > comparator_position:
+        fail("verification workflow must discard project build outputs before Comparator")
+    early = [
+        command
+        for command in UNSANDBOXED_SOLUTION_COMMANDS
+        if 0 <= source.find(command) < comparator_position
+    ]
+    if early:
+        fail(f"verification workflow runs solution code before Comparator: {early!r}")
 
 
 def main() -> int:

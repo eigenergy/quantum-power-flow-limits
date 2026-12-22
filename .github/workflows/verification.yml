@@ -15,7 +15,8 @@ concurrency:
 
 jobs:
   lean-verification:
-    runs-on: ubuntu-24.04
+    # This image allows the unprivileged user namespaces that bubblewrap needs.
+    runs-on: ubuntu-22.04
     timeout-minutes: 90
 
     steps:
@@ -30,11 +31,26 @@ jobs:
           auto-config: false
           use-mathlib-cache: true
 
-      - name: Set up Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
+      # The claims checker and the trust audit need tomllib, from Python 3.11 on.
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
         with:
-          go-version: "1.25.12"
-          cache: false
+          python-version: "3.13.14"
+
+      - name: Install bubblewrap for Comparator's sandbox
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends bubblewrap
+
+      # Compiling a Lean file can run code from it. Comparator therefore compiles
+      # the challenge and the solution itself, inside its sandbox, before any other
+      # step builds this project. Keep every build, lint and replay step below it.
+      - name: Discard project build outputs
+        run: rm -rf .lake/build
+
+      - name: Check the public theorem surface with every bundled kernel
+        run: lake comparator --paranoid
 
       - name: Build the checked modules
         run: |
@@ -93,57 +109,6 @@ jobs:
 
       - name: Audit the Lean trust boundary
         run: python3 scripts/audit_lean_trust.py
-
-      - name: Install landrun
-        run: |
-          set -euo pipefail
-          go install github.com/zouuup/landrun/cmd/landrun@5ed4a3db3a4ad930d577215c6b9abaa19df7f99f
-          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
-
-      - name: Build lean4export
-        run: |
-          set -euo pipefail
-          git clone https://github.com/leanprover/lean4export.git "$RUNNER_TEMP/lean4export"
-          git -C "$RUNNER_TEMP/lean4export" checkout d065b0009aed0520e9e99752847a33b337661690
-          cp "$GITHUB_WORKSPACE/lean-toolchain" "$RUNNER_TEMP/lean4export/lean-toolchain"
-          lake --dir "$RUNNER_TEMP/lean4export" build lean4export
-          echo "$RUNNER_TEMP/lean4export/.lake/build/bin" >> "$GITHUB_PATH"
-
-      - name: Build Comparator
-        run: |
-          set -euo pipefail
-          git clone https://github.com/leanprover/comparator.git "$RUNNER_TEMP/comparator"
-          git -C "$RUNNER_TEMP/comparator" checkout 71b52ec29e06d4b7d882726553b1ceb99a2499e0
-          cp "$GITHUB_WORKSPACE/lean-toolchain" "$RUNNER_TEMP/comparator/lean-toolchain"
-          lake --dir "$RUNNER_TEMP/comparator" build comparator
-          echo "$RUNNER_TEMP/comparator/.lake/build/bin" >> "$GITHUB_PATH"
-
-      - name: Build nanoda
-        run: |
-          set -euo pipefail
-          git clone https://github.com/robsimmons/nanoda_lib.git "$RUNNER_TEMP/nanoda"
-          git -C "$RUNNER_TEMP/nanoda" checkout 68d5ca9db226849b41a6fff59d796ff19d0a8840
-          cargo build --locked --release --manifest-path "$RUNNER_TEMP/nanoda/Cargo.toml"
-          echo "$RUNNER_TEMP/nanoda/target/release" >> "$GITHUB_PATH"
-
-      - name: Check the public theorem surface with both kernels
-        run: |
-          set -euo pipefail
-          LAKE_BIN="$(command -v lake)"
-          sudo systemd-run \
-            --quiet \
-            --wait \
-            --pipe \
-            --collect \
-            --uid="$(id -u)" \
-            --gid="$(id -g)" \
-            --working-directory="$GITHUB_WORKSPACE" \
-            --setenv="HOME=$HOME" \
-            --setenv="PATH=$PATH" \
-            --setenv="LEAN_ABORT_ON_PANIC=1" \
-            --property="NoNewPrivileges=yes" \
-            --property="RestrictAddressFamilies=AF_UNIX" \
-            "$LAKE_BIN" env "$RUNNER_TEMP/comparator/.lake/build/bin/comparator" comparator.json
 
   numerical-verification:
     runs-on: ubuntu-24.04

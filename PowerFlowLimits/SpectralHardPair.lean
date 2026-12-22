@@ -42,10 +42,8 @@ theorem laplacianOperator_apply (G : WeightedGraph n m)
 /-- Symmetry of the Laplacian matrix gives a symmetric Euclidean endomorphism. -/
 theorem laplacianOperator_isSymmetric (G : WeightedGraph n m) :
     (laplacianOperator G).IsSymmetric := by
-  unfold laplacianOperator
-  rw [← Matrix.isHermitian_iff_isSymmetric]
-  ext i j
-  simp only [Matrix.conjTranspose_apply, star_trivial]
+  refine Matrix.isSymmetric_toEuclideanLin_iff.mpr (Matrix.IsHermitian.ext fun i j ↦ ?_)
+  simp only [star_trivial]
   exact G.laplacian_symmetric (fun _ ↦ 1) j i
 
 /-- The Laplacian preserves the zero sum subspace. -/
@@ -91,7 +89,7 @@ theorem restrictedLaplacian_injective (G : WeightedGraph n m)
   have hmul : G.laplacian (fun _ ↦ 1) *ᵥ (fun i ↦ (x - y : zeroSumSubspace n).1 i) = 0 := by
     apply WithLp.toLp_injective 2
     simpa only [restrictedLaplacian_coe, laplacianOperator_apply, map_zero,
-      WithLp.toLp_zero] using hzero'
+      WithLp.toLp_zero] using! hzero'
   obtain ⟨c, hc⟩ :=
     (laplacian_mulVec_eq_zero_iff_constant G hconn _).mp hmul
   have hsum : ∑ i, (x - y : zeroSumSubspace n).1 i = 0 := (x - y).2
@@ -177,6 +175,16 @@ theorem euclidean_norm_sq (x : EuclideanSpace ℝ (Fin n)) :
   rw [EuclideanSpace.norm_sq_eq]
   exact Finset.sum_congr rfl fun i _ ↦ by
     rw [Real.norm_eq_abs, sq_abs]
+
+/-- Scalars leave the left slot of the inner product on balanced vectors. -/
+theorem zeroSum_inner_smul_left (r : ℝ) (x y : zeroSumSubspace n) :
+    inner ℝ (r • x) y = r * inner ℝ x y :=
+  real_inner_smul_left x y r
+
+/-- Scalars leave the right slot of the inner product on balanced vectors. -/
+theorem zeroSum_inner_smul_right (r : ℝ) (x y : zeroSumSubspace n) :
+    inner ℝ x (r • y) = r * inner ℝ x y :=
+  real_inner_smul_right x y r
 
 theorem zeroSum_norm_sq (x : zeroSumSubspace n) :
     ‖x‖ ^ 2 = ∑ i, x.1 i ^ 2 := by
@@ -267,9 +275,9 @@ theorem fullRayleigh_bddAbove (G : WeightedGraph n m) :
 theorem exists_restrictedEigenvector_min (G : WeightedGraph n m) (hn : 1 < n) :
     ∃ v : zeroSumSubspace n,
       v ≠ 0 ∧ restrictedLaplacian G v = restrictedEigenvalueMin G • v := by
-  letI := zeroSumSubspace_nontrivial hn
+  let := zeroSumSubspace_nontrivial hn
   have heig : Module.End.HasEigenvalue (restrictedLaplacian G) (restrictedEigenvalueMin G) := by
-    simpa only [restrictedEigenvalueMin, RCLike.re_to_real] using
+    simpa only [restrictedEigenvalueMin, RCLike.re_to_real] using!
       (restrictedLaplacian_isSymmetric G).hasEigenvalue_iInf_of_finiteDimensional
   obtain ⟨v, hv⟩ := heig.exists_hasEigenvector
   exact ⟨v, hv.2, hv.apply_eq_smul⟩
@@ -278,9 +286,9 @@ theorem exists_restrictedEigenvector_min (G : WeightedGraph n m) (hn : 1 < n) :
 theorem exists_fullEigenvector_max (G : WeightedGraph n m) (hn : 0 < n) :
     ∃ v : EuclideanSpace ℝ (Fin n),
       v ≠ 0 ∧ laplacianOperator G v = fullEigenvalueMax G • v := by
-  letI : Nonempty (Fin n) := Fin.pos_iff_nonempty.mp hn
+  let : Nonempty (Fin n) := Fin.pos_iff_nonempty.mp hn
   have heig : Module.End.HasEigenvalue (laplacianOperator G) (fullEigenvalueMax G) := by
-    simpa only [fullEigenvalueMax, RCLike.re_to_real] using
+    simpa only [fullEigenvalueMax, RCLike.re_to_real] using!
       (laplacianOperator_isSymmetric G).hasEigenvalue_iSup_of_finiteDimensional
   obtain ⟨v, hv⟩ := heig.exists_hasEigenvector
   exact ⟨v, hv.2, hv.apply_eq_smul⟩
@@ -297,7 +305,7 @@ theorem restrictedEigenvalueMin_eq_lambda2 (G : WeightedGraph n m) (hn : 1 < n) 
     · subst x
       simp
     · let xE : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 x
-      let z : zeroSumSubspace n := ⟨xE, by simpa [xE] using hx⟩
+      let z : zeroSumSubspace n := ⟨xE, by simpa [xE] using! hx⟩
       have hxE : xE ≠ 0 := by
         intro h
         apply hx0
@@ -330,7 +338,7 @@ theorem restrictedEigenvalueMin_eq_lambda2 (G : WeightedGraph n m) (hn : 1 < n) 
   have henergy :
       ∑ i, (∑ j, G.laplacian (fun _ ↦ 1) i j * v.1 j) * v.1 i =
         restrictedEigenvalueMin G * ∑ i, v.1 i ^ 2 := by
-    rw [← inner_restrictedLaplacian_self, hv, real_inner_smul_left,
+    rw [← inner_restrictedLaplacian_self, hv, zeroSum_inner_smul_left,
       real_inner_self_eq_norm_sq, zeroSum_norm_sq]
   have hlambda_le : laplacian_eigenvalue₂ G (fun _ ↦ 1) ≤
       restrictedEigenvalueMin G := by
@@ -431,9 +439,9 @@ theorem fullMaxEigenvector_mem_zeroSum (G : WeightedGraph n m)
 theorem restrictedEigenvalueMax_eq_lambdaMax (G : WeightedGraph n m)
     (hconn : G.CombinatoriallyConnected) (hn : 1 < n) :
     restrictedEigenvalueMax G = laplacianEigenvalueMax G (fun _ ↦ 1) := by
-  letI := zeroSumSubspace_nontrivial hn
+  let := zeroSumSubspace_nontrivial hn
   have hex : ∃ x : zeroSumSubspace n, x ≠ 0 := exists_ne 0
-  letI : Nonempty {x : zeroSumSubspace n // x ≠ 0} :=
+  let : Nonempty {x : zeroSumSubspace n // x ≠ 0} :=
     ⟨⟨Classical.choose hex, Classical.choose_spec hex⟩⟩
   have hrestricted_le_full : restrictedEigenvalueMax G ≤ fullEigenvalueMax G := by
     unfold restrictedEigenvalueMax
@@ -446,7 +454,7 @@ theorem restrictedEigenvalueMax_eq_lambdaMax (G : WeightedGraph n m)
       (⟨x.1, hxE⟩ : {w : EuclideanSpace ℝ (Fin n) // w ≠ 0})
     change inner ℝ (restrictedLaplacian G x) x / ‖(x : zeroSumSubspace n)‖ ^ 2 ≤
       fullEigenvalueMax G
-    simpa only [restrictedLaplacian_coe] using hq
+    simpa only [restrictedLaplacian_coe] using! hq
   obtain ⟨v, hv0, hv⟩ := exists_fullEigenvector_max G (by omega)
   have hv' : laplacianOperator G v =
       laplacianEigenvalueMax G (fun _ ↦ 1) • v := by
@@ -466,7 +474,7 @@ theorem restrictedEigenvalueMax_eq_lambdaMax (G : WeightedGraph n m)
     restrictedEigenvalueMax G at hq
   have hquotient : inner ℝ (restrictedLaplacian G z) z / ‖z‖ ^ 2 =
       fullEigenvalueMax G := by
-    rw [hzEig, real_inner_smul_left, real_inner_self_eq_norm_sq]
+    rw [hzEig, zeroSum_inner_smul_left, real_inner_self_eq_norm_sq]
     field_simp [norm_ne_zero_iff.mpr hz0]
   rw [hquotient] at hq
   calc
@@ -552,7 +560,7 @@ theorem exists_extremeLaplacianModes (G : WeightedGraph n m)
     map_normalizeVector_eigen _ _ _ hfast₀_eig''
   have horthogonal : inner ℝ fast slow = 0 := by
     have hsym := restrictedLaplacian_isSymmetric G fast slow
-    rw [hfast_eig, hslow_eig, real_inner_smul_left, real_inner_smul_right] at hsym
+    rw [hfast_eig, hslow_eig, zeroSum_inner_smul_left, zeroSum_inner_smul_right] at hsym
     nlinarith
   have hfast_sqNorm : RHSQueryHardness.sqNorm (fun i ↦ fast.1 i) = 1 := by
     have h : ‖fast‖ ^ 2 = 1 := by rw [hfast_norm]; norm_num
@@ -936,9 +944,9 @@ theorem lambda2_le_lambdaMax_of_combinatoriallyConnected (G : WeightedGraph n m)
     (hconn : G.CombinatoriallyConnected) (hn : 1 < n) :
     laplacian_eigenvalue₂ G (fun _ ↦ 1) ≤
       laplacianEigenvalueMax G (fun _ ↦ 1) := by
-  letI := zeroSumSubspace_nontrivial hn
+  let := zeroSumSubspace_nontrivial hn
   have hex : ∃ x : zeroSumSubspace n, x ≠ 0 := exists_ne 0
-  letI : Nonempty {x : zeroSumSubspace n // x ≠ 0} :=
+  let : Nonempty {x : zeroSumSubspace n // x ≠ 0} :=
     ⟨⟨Classical.choose hex, Classical.choose_spec hex⟩⟩
   calc
     laplacian_eigenvalue₂ G (fun _ ↦ 1) = restrictedEigenvalueMin G :=
@@ -1090,14 +1098,14 @@ theorem exists_balancedModePair_coordinate (G : WeightedGraph n m)
     have h' := congrArg WithLp.ofLp h
     have hi := congrFun h' i
     simpa only [restrictedLaplacian_coe, laplacianOperator_apply, asZeroSumVector,
-      WithLp.ofLp_toLp, PiLp.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct] using hi
+      WithLp.ofLp_toLp, PiLp.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct] using! hi
   · intro i
     have h := congrArg (fun z : zeroSumSubspace n ↦
       (z : EuclideanSpace ℝ (Fin n))) M.slowEigen
     have h' := congrArg WithLp.ofLp h
     have hi := congrFun h' i
     simpa only [restrictedLaplacian_coe, laplacianOperator_apply, asZeroSumVector,
-      WithLp.ofLp_toLp, PiLp.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct] using hi
+      WithLp.ofLp_toLp, PiLp.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct] using! hi
 
 /-- The condition scaled inverse on the span of an orthonormal hard mode pair. -/
 def twoModeCoordinateSolve (P : RHSQueryHardness.BalancedModePair n) (kappa : ℝ) :

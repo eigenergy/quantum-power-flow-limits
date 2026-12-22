@@ -15,7 +15,7 @@ Mathlib supplies the parts that already match the letter's proof obligations:
 - `Analysis.Normed.Module.FiniteDimension` supplies the bounded-below characterization of an
   injective linear map used for spectral connectivity and grounded positive definiteness.
 - `Probability.Moments.SubGaussian` supplies the independent sub-Gaussian sum tail bound used in
-  Proposition 2.
+  the random susceptance result of the submitted version (`Random.lean`).
 - Mathlib has no tree decomposition, treewidth, graph planarity, or planar separator API in the
   pinned release. The repository now supplies the standard three tree decomposition axioms and
   proves the weighted centroid and balanced-bag theorem locally. Planarity and Lipton--Tarjan
@@ -41,6 +41,9 @@ tagged `sorryful`; a dependency would have to import only axiom-clean modules.
 
 Physlib currently targets Lean 4.32.0, so adding it would force an unrelated toolchain migration
 from 4.28.0. No current proof obligation justifies that migration.
+
+Update, 22 December 2026: the repository moved to Lean and mathlib 4.37.1 for the kernel soundness
+fixes released in July and August 2026. The findings above were not re-surveyed.
 
 ### Lean-QuantumAlg and CSLib
 

@@ -178,12 +178,12 @@ theorem weightedDegree_eq_diag (G : WeightedGraph n m) (i : Fin n) :
   rw [Finset.sum_filter]
   refine Finset.sum_congr rfl fun e _ => ?_
   by_cases h1 : i = G.posEndpoint e
-  · rw [if_pos (Or.inl h1), h1, G.incidence_posEndpoint]
+  · rw [ite_eq_left (Or.inl h1), h1, G.incidence_posEndpoint]
     ring
   · by_cases h2 : i = G.negEndpoint e
-    · rw [if_pos (Or.inr h2), h2, G.incidence_negEndpoint]
+    · rw [ite_eq_left (Or.inr h2), h2, G.incidence_negEndpoint]
       ring
-    · rw [if_neg (by tauto), G.incidence_eq_zero_of_ne_endpoints e i h1 h2]
+    · rw [ite_eq_right (by tauto), G.incidence_eq_zero_of_ne_endpoints e i h1 h2]
       ring
 
 end
