@@ -43,6 +43,19 @@ EXPECTED_TOOL_PINS = {
     "Comparator": "71b52ec29e06d4b7d882726553b1ceb99a2499e0",
     "nanoda": "68d5ca9db226849b41a6fff59d796ff19d0a8840",
 }
+COMPARATOR_COMMAND = (
+    '"$LAKE_BIN" env "$RUNNER_TEMP/comparator/.lake/build/bin/comparator" comparator.json'
+)
+DISCARD_BUILD_COMMAND = "run: rm -rf .lake/build"
+# Each of these compiles or loads the solution outside Comparator's sandbox.
+UNSANDBOXED_SOLUTION_COMMANDS = (
+    "lake build PowerFlowLimits",
+    "lake build Challenge",
+    "lake build qpf-check",
+    "lake lint",
+    "lake env leanchecker",
+    "scripts/audit_lean_trust.py",
+)
 EXPECTED_CLAIM_COUNT = 36
 EXPECTED_NONFORMAL_CLAIMS = [
     ("numerical_corpus_survey", "empirical"),
@@ -349,7 +362,8 @@ def validate_workflow() -> None:
         'cp "$GITHUB_WORKSPACE/lean-toolchain" "$RUNNER_TEMP/comparator/lean-toolchain"',
         "cargo build --locked --release",
         'LAKE_BIN="$(command -v lake)"',
-        '"$LAKE_BIN" env "$RUNNER_TEMP/comparator/.lake/build/bin/comparator" comparator.json',
+        COMPARATOR_COMMAND,
+        DISCARD_BUILD_COMMAND,
         "experiments/validate_survey.py",
         "--publication",
         "--check-derived",
@@ -357,6 +371,16 @@ def validate_workflow() -> None:
     missing = [fragment for fragment in required_fragments if fragment not in source]
     if missing:
         fail(f"verification workflow is missing required gates: {missing!r}")
+    comparator_position = source.index(COMPARATOR_COMMAND)
+    if source.index(DISCARD_BUILD_COMMAND) > comparator_position:
+        fail("verification workflow must discard project build outputs before Comparator")
+    early = [
+        command
+        for command in UNSANDBOXED_SOLUTION_COMMANDS
+        if 0 <= source.find(command) < comparator_position
+    ]
+    if early:
+        fail(f"verification workflow runs solution code before Comparator: {early!r}")
 
 
 def main() -> int:

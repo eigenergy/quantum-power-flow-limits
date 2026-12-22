@@ -316,23 +316,17 @@ statements. It imports only the independent, mathlib-based definitions in
 `PowerFlowLimits/PaperClaims.lean` against that surface. The generated
 settings are in [`comparator.json`](comparator.json).
 
-First check that both modules build:
+Compiling a Lean file can run code from it, so Comparator should be the first
+thing that compiles this project. The Ubuntu verification workflow builds
+`landrun`, `lean4export`, Comparator, and `nanoda` at immutable commits
+recorded in
+[`.github/workflows/verification.yml`](.github/workflows/verification.yml).
+It then runs Comparator under systemd isolation with both kernels enabled,
+before any other step builds the project. To do the same on a local Linux
+installation, start from a fresh checkout with no `.lake` directory and run:
 
 ```
 lake exe cache get
-lake build PowerFlowLimits.PaperClaims Challenge.Definitions --wfail
-lake build Challenge
-python3 scripts/check_paper_claims.py
-python3 scripts/audit_lean_trust.py
-```
-
-The Ubuntu verification workflow builds `landrun`, `lean4export`,
-Comparator, and `nanoda` at immutable commits recorded in
-[`.github/workflows/verification.yml`](.github/workflows/verification.yml).
-It then runs Comparator under systemd isolation with both kernels enabled.
-A matching local Linux installation can run:
-
-```
 systemd-run --property=RestrictAddressFamilies=AF_UNIX --user --pty \
   -E PATH="$PATH" --working-directory "$(pwd)" -- \
   bash -c 'lake env comparator comparator.json'
@@ -341,7 +335,17 @@ systemd-run --property=RestrictAddressFamilies=AF_UNIX --user --pty \
 Success means that all declarations listed in `comparator.json` have
 exactly the statements in `Challenge.lean`, are accepted by both kernels,
 and use only `propext`, `Quot.sound`, and `Classical.choice`. The manifest
-checker rejects a disabled `nanoda` setting.
+checker rejects a disabled `nanoda` setting and a workflow that builds the
+solution before Comparator.
+
+After the comparison, run the remaining checks:
+
+```
+lake build PowerFlowLimits.PaperClaims Challenge.Definitions --wfail
+lake build Challenge
+python3 scripts/check_paper_claims.py
+python3 scripts/audit_lean_trust.py
+```
 
 On macOS, a local development wrapper can run the same comparison and
 kernel replay without Linux sandbox isolation:
