@@ -19,6 +19,7 @@ CHALLENGE = ROOT / "Challenge.lean"
 DEFINITIONS = ROOT / "Challenge" / "Definitions.lean"
 SOLUTION = ROOT / "PowerFlowLimits" / "PaperClaims.lean"
 WORKFLOW = ROOT / ".github" / "workflows" / "verification.yml"
+TOOLCHAIN = ROOT / "lean-toolchain"
 
 ALLOWED_STATUSES = {
     "proved",
@@ -33,19 +34,13 @@ EXPECTED_ACTIONS = Counter(
     {
         "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1": 3,
         "leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9": 1,
-        "actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e": 1,
         "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97": 2,
     }
 )
-EXPECTED_TOOL_PINS = {
-    "landrun": "5ed4a3db3a4ad930d577215c6b9abaa19df7f99f",
-    "lean4export": "d065b0009aed0520e9e99752847a33b337661690",
-    "Comparator": "71b52ec29e06d4b7d882726553b1ceb99a2499e0",
-    "nanoda": "68d5ca9db226849b41a6fff59d796ff19d0a8840",
-}
-COMPARATOR_COMMAND = (
-    '"$LAKE_BIN" env "$RUNNER_TEMP/comparator/.lake/build/bin/comparator" comparator.json'
-)
+# Comparator, its exporter and every kernel it runs ship with the Lean toolchain.
+# Releases before v4.33.1 lack kernel soundness fixes from July and August 2026.
+EXPECTED_TOOLCHAIN = "leanprover/lean4:v4.37.1"
+COMPARATOR_COMMAND = "run: lake comparator --paranoid"
 DISCARD_BUILD_COMMAND = "run: rm -rf .lake/build"
 # Each of these compiles or loads the solution outside Comparator's sandbox.
 UNSANDBOXED_SOLUTION_COMMANDS = (
@@ -345,9 +340,10 @@ def validate_workflow() -> None:
     )
     if actions != EXPECTED_ACTIONS:
         fail("verification workflow action pins have drifted")
-    for tool, revision in EXPECTED_TOOL_PINS.items():
-        if source.count(revision) != 1:
-            fail(f"verification workflow {tool} pin is missing or duplicated")
+    if TOOLCHAIN.read_text(encoding="utf-8").strip() != EXPECTED_TOOLCHAIN:
+        fail(f"lean-toolchain must be {EXPECTED_TOOLCHAIN}")
+    if "no-sandbox" in source:
+        fail("verification workflow must not disable Comparator's sandbox")
     required_fragments = (
         "lake build PowerFlowLimits --wfail",
         "lake build qpf-check",
@@ -357,12 +353,7 @@ def validate_workflow() -> None:
         "lake lint",
         "lake env leanchecker",
         "scripts/audit_lean_trust.py",
-        "sudo systemd-run",
-        "RestrictAddressFamilies=~AF_UNIX",
-        "PrivateNetwork=yes",
-        'cp "$GITHUB_WORKSPACE/lean-toolchain" "$RUNNER_TEMP/comparator/lean-toolchain"',
-        "cargo build --locked --release",
-        'LAKE_BIN="$(command -v lake)"',
+        "--no-install-recommends bubblewrap",
         COMPARATOR_COMMAND,
         DISCARD_BUILD_COMMAND,
         "experiments/validate_survey.py",

@@ -256,7 +256,7 @@ lake build PowerFlowLimits --wfail
 lake lint
 ```
 
-Toolchain: Lean 4 v4.28.0, mathlib v4.28.0.
+Toolchain: Lean 4 v4.37.1, mathlib v4.37.1.
 
 ## Computable obstruction certificates
 
@@ -317,26 +317,22 @@ statements. It imports only the independent, mathlib-based definitions in
 settings are in [`comparator.json`](comparator.json).
 
 Compiling a Lean file can run code from it, so Comparator should be the first
-thing that compiles this project. The Ubuntu verification workflow builds
-`landrun`, `lean4export`, Comparator, and `nanoda` at immutable commits
-recorded in
-[`.github/workflows/verification.yml`](.github/workflows/verification.yml).
-It then runs Comparator under systemd isolation with both kernels enabled,
-before any other step builds the project. To do the same on a local Linux
-installation, start from a fresh checkout with no `.lake` directory and run:
+thing that compiles this project. It ships with the pinned Lean toolchain. The
+Ubuntu workflow in
+[`.github/workflows/verification.yml`](.github/workflows/verification.yml)
+runs it in its `bubblewrap` sandbox before any other step builds the project.
+To do the same on a local Linux installation with `bubblewrap`, start from a
+fresh checkout with no `.lake` directory and run:
 
 ```
 lake exe cache get
-systemd-run --property='RestrictAddressFamilies=~AF_UNIX' --user --pty \
-  -E PATH="$PATH" --working-directory "$(pwd)" -- \
-  bash -c 'lake env comparator comparator.json'
+lake comparator --paranoid
 ```
 
-The tilde denies UNIX domain sockets, which `landrun` does not block by itself.
-
 Success means that all declarations listed in `comparator.json` have
-exactly the statements in `Challenge.lean`, are accepted by both kernels,
-and use only `propext`, `Quot.sound`, and `Classical.choice`. The manifest
+exactly the statements in `Challenge.lean`, use only `propext`, `Quot.sound`,
+and `Classical.choice`, and are accepted by Lean's kernel and the five other
+checkers bundled with the toolchain. The manifest
 checker rejects a disabled `nanoda` setting and a workflow that builds the
 solution before Comparator.
 
@@ -349,15 +345,15 @@ python3 scripts/check_paper_claims.py
 python3 scripts/audit_lean_trust.py
 ```
 
-On macOS, a local development wrapper can run the same comparison and
-kernel replay without Linux sandbox isolation:
+On systems without `bubblewrap`, such as macOS and Windows, the same comparison
+can run without a sandbox:
 
 ```
-comparator-macos-unsafe comparator.json
+lake comparator --paranoid --inadvisably-no-sandbox
 ```
 
-The macOS command is a developer smoke test. Publication evidence requires
-the Ubuntu job with real `landrun`, systemd isolation, and `nanoda`.
+That command is a developer smoke test. Publication evidence requires the
+sandboxed Ubuntu job.
 
 Project provenance, scope, fidelity notes, and declaration-level alignment
 are recorded in [`formalization.yaml`](formalization.yaml).

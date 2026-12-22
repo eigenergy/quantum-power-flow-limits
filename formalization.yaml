@@ -608,8 +608,9 @@ review:
   notes: >-
     The proof modules build without sorry and report only Lean's standard
     axioms. The manifest, statement surface, and permitted axiom checks run in
-    clean CI. The Ubuntu job runs Comparator with both kernels under landrun and
-    systemd isolation; the macOS wrapper is only a development smoke test.
+    clean CI. The Ubuntu job runs Comparator in its bubblewrap sandbox with every
+    kernel bundled with the Lean toolchain; unsandboxed runs are only development
+    smoke tests.
 
 alignment:
   namespace: "root"
