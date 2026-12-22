@@ -327,10 +327,12 @@ installation, start from a fresh checkout with no `.lake` directory and run:
 
 ```
 lake exe cache get
-systemd-run --property=RestrictAddressFamilies=AF_UNIX --user --pty \
+systemd-run --property='RestrictAddressFamilies=~AF_UNIX' --user --pty \
   -E PATH="$PATH" --working-directory "$(pwd)" -- \
   bash -c 'lake env comparator comparator.json'
 ```
+
+The tilde denies UNIX domain sockets, which `landrun` does not block by itself.
 
 Success means that all declarations listed in `comparator.json` have
 exactly the statements in `Challenge.lean`, are accepted by both kernels,

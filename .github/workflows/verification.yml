@@ -71,6 +71,7 @@ jobs:
       # Compiling a Lean file can run code from it. Comparator therefore compiles
       # the challenge and the solution itself, inside its sandbox, before any other
       # step builds this project. Keep every build, lint and replay step below it.
+      # The tilde matters: it denies UNIX sockets, which landrun does not block.
       - name: Discard project build outputs
         run: rm -rf .lake/build
 
@@ -90,7 +91,8 @@ jobs:
             --setenv="PATH=$PATH" \
             --setenv="LEAN_ABORT_ON_PANIC=1" \
             --property="NoNewPrivileges=yes" \
-            --property="RestrictAddressFamilies=AF_UNIX" \
+            --property="RestrictAddressFamilies=~AF_UNIX" \
+            --property="PrivateNetwork=yes" \
             "$LAKE_BIN" env "$RUNNER_TEMP/comparator/.lake/build/bin/comparator" comparator.json
 
       - name: Build the checked modules
