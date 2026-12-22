@@ -333,8 +333,8 @@ Success means that all declarations listed in `comparator.json` have
 exactly the statements in `Challenge.lean`, use only `propext`, `Quot.sound`,
 and `Classical.choice`, and are accepted by Lean's kernel and the five other
 checkers bundled with the toolchain. The manifest
-checker rejects a disabled `nanoda` setting and a workflow that builds the
-solution before Comparator.
+checker rejects a workflow that omits `--paranoid`, disables the sandbox or
+builds the solution before Comparator.
 
 After the comparison, run the remaining checks:
 

@@ -77,12 +77,14 @@ def load_manifest() -> dict[str, object]:
 
 
 def expected_config(manifest: dict[str, object], names: list[str]) -> dict[str, object]:
+    # `lake comparator --paranoid` always runs the nanoda bundled with Lean, so the
+    # manifest's `enable_nanoda` is enforced by COMPARATOR_COMMAND. Repeating it here
+    # would make Lake look for a separately installed `nanoda_bin` instead.
     return {
         "challenge_module": manifest["challenge_module"],
         "solution_module": manifest["solution_module"],
         "theorem_names": names,
         "permitted_axioms": manifest["permitted_axioms"],
-        "enable_nanoda": manifest["enable_nanoda"],
     }
 
 
