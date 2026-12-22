@@ -34,7 +34,7 @@ EXPECTED_ACTIONS = Counter(
     {
         "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1": 3,
         "leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9": 1,
-        "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97": 2,
+        "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97": 3,
     }
 )
 # Comparator, its exporter and every kernel it runs ship with the Lean toolchain.
