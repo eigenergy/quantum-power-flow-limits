@@ -77,7 +77,7 @@ theorem groundedEigenvalueMin_set_bddAbove (G : WeightedGraph n m) (r : Fin n)
     BddAbove {a : ℝ | ∀ (x : Fin n → ℝ), x r = 0 →
       a * (∑ i, x i ^ 2) ≤
         ∑ i, (∑ j, G.laplacian (fun _ ↦ 1) i j * x j) * x i} := by
-  letI : Nontrivial (Fin n) := Fin.nontrivial_iff_two_le.mpr (by omega)
+  let : Nontrivial (Fin n) := Fin.nontrivial_iff_two_le.mpr (by omega)
   obtain ⟨i, hi⟩ := exists_ne r
   let x : Fin n → ℝ := stdBasis i
   have hx_r : x r = 0 := by
@@ -189,7 +189,7 @@ theorem groundedEigenvalueMin_pos (G : WeightedGraph n m) (r : Fin n)
         ∑ i, (∑ j, G.laplacian (fun _ ↦ 1) i j * x j) * x i} := by
     intro x hx
     let xE : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 x
-    let z : groundedSubspace r := ⟨xE, by simpa [xE] using hx⟩
+    let z : groundedSubspace r := ⟨xE, by simpa [xE] using! hx⟩
     have hbound : ‖z‖ ≤ (K : ℝ) * ‖G.groundedWeightedDropLinearMap r z‖ :=
       ZeroHomClass.bound_of_antilipschitz (G.groundedWeightedDropLinearMap r) hanti z
     have hsq : ‖z‖ ^ 2 ≤ ((K : ℝ) * ‖G.groundedWeightedDropLinearMap r z‖) ^ 2 :=
@@ -309,7 +309,7 @@ theorem grounded_trace_average_le_eigenvalueMax (G : WeightedGraph n m) (r : Fin
     change ((n : ℝ) - 1) *
       ((∑ i, groundedLaplacian G r i i) / ((n : ℝ) - 1)) ≤ _
     rw [mul_div_cancel₀ _ hden.ne']
-  letI : Nontrivial (Fin n) := Fin.nontrivial_iff_two_le.mpr (by omega)
+  let : Nontrivial (Fin n) := Fin.nontrivial_iff_two_le.mpr (by omega)
   obtain ⟨i, hi⟩ := exists_ne r
   let iGround : GroundedIndex r := ⟨i, hi⟩
   obtain ⟨j, _, hj⟩ := Finset.exists_le_of_sum_le
@@ -476,7 +476,7 @@ theorem cut_edge_bound_le_groundedConditionNumber
       ((n : ℝ) * G.weights e) / G.cutWeight S)
     hconn hn2 hquotient
   convert hhalf using 1
-  all_goals ring
+  ring
 
 /-- Every balanced separator gives the topology-only grounded condition bound. The coefficient is
 half the ungrounded coefficient because grounding retains one endpoint of a maximum branch. -/
@@ -646,7 +646,7 @@ theorem grounded_corridor_kappa_bound_topological (G : WeightedGraph n m) (r : F
   have hhalf := half_maxEdge_bound_le_groundedConditionNumber G r emax
     (2 * β ^ 2 * n * ((ℓ : ℝ) - 1)) hconn hn2 hquotient
   convert hhalf using 1
-  all_goals ring
+  ring
 
 /-- A macroscopic corridor gives the quadratic topology-only bound for every grounded matrix. -/
 theorem grounded_corridor_kappa_quadratic_bound_topological

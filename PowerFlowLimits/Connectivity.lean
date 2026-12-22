@@ -31,6 +31,7 @@ def WeightedGraph.toSimpleGraph (G : WeightedGraph n m) : SimpleGraph (Fin n) wh
     (G.posEndpoint e = i ∧ G.negEndpoint e = j) ∨
       (G.posEndpoint e = j ∧ G.negEndpoint e = i)
   symm := by
+    refine ⟨?_⟩
     rintro i j ⟨e, h | h⟩
     · exact ⟨e, Or.inr ⟨h.1, h.2⟩⟩
     · exact ⟨e, Or.inl ⟨h.1, h.2⟩⟩
@@ -86,7 +87,7 @@ theorem WeightedGraph.card_sub_one_le_edges (G : WeightedGraph n m)
     (hconn : G.CombinatoriallyConnected) :
     n - 1 ≤ m := by
   classical
-  letI : Fintype G.toSimpleGraph.edgeSet := Fintype.ofFinite _
+  let : Fintype G.toSimpleGraph.edgeSet := Fintype.ofFinite _
   have hedge_card : Fintype.card G.toSimpleGraph.edgeSet ≤ m := by
     simpa using Fintype.card_le_of_surjective G.branchToSimpleEdge
       G.branchToSimpleEdge_surjective
@@ -120,7 +121,7 @@ theorem laplacian_mulVec_eq_zero_iff_forall_adj (G : WeightedGraph n m)
       apply Finset.sum_eq_zero
       intro v _
       have hv := congrFun hmul v
-      simpa [Matrix.mulVec] using congrArg (x v * ·) hv
+      simpa [Matrix.mulVec, dotProduct] using congrArg (x v * ·) hv
     have henergy : ∑ e, G.weights e * (voltageDrop G x e) ^ 2 = 0 := by
       calc
         ∑ e, G.weights e * (voltageDrop G x e) ^ 2 =
@@ -186,7 +187,7 @@ def zeroSumSubspace (n : ℕ) : Submodule ℝ (EuclideanSpace ℝ (Fin n)) where
     simpa [Finset.sum_add_distrib] using congrArg₂ (· + ·) hx hy
   smul_mem' := by
     intro c x hx
-    simp only [Set.mem_setOf_eq, PiLp.smul_apply, smul_eq_mul]
+    simp only [Set.mem_ofPred_eq, PiLp.smul_apply, smul_eq_mul]
     rw [← Finset.mul_sum, hx, mul_zero]
 
 /-- The coordinate sum as a linear functional on the Euclidean bus space. -/

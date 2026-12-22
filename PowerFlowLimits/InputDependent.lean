@@ -239,7 +239,7 @@ theorem inputDependentConditionNumber_eq_of_slow_mass (G : WeightedGraph n m)
         μ ≤ laplacian_eigenvalue₂ G (fun _ ↦ 1) := by
     intro μ hμ
     by_contra hlt
-    push_neg at hlt
+    push Not at hlt
     have hslow : v ∈ slowModes G μ := ⟨hbalanced, _, hlt, heigen⟩
     have hmass_le := sq_dotProduct_le_slowMass G μ v ψ hslow hnorm
     linarith [hμ.2]
@@ -305,7 +305,7 @@ theorem hhl_criterion_no_readout_level (nn d D κ c : ℝ) (hn : 0 < nn) (hd : 1
     D < 1 := by
   have hbound := hhl_criterion_readout_bound nn d D κ c hn hd hD hc hκ hcriterion
   by_contra hD_ge
-  push_neg at hD_ge
+  push Not at hD_ge
   have hprod : 1 < D * (c ^ (3 / 2 : ℝ) * Real.sqrt nn) := by
     nlinarith
   linarith

@@ -178,13 +178,13 @@ theorem sum_weightedDegree_eq (G : WeightedGraph n m) (X : Finset (Fin n)) :
     intro x
     by_cases h1 : x = G.posEndpoint e
     · subst h1
-      rw [if_pos (Or.inl rfl), if_pos rfl, if_neg hne]
+      rw [ite_eq_left (Or.inl rfl), ite_eq_left rfl, ite_eq_right hne]
       ring
     · by_cases h2 : x = G.negEndpoint e
       · subst h2
-        rw [if_pos (Or.inr rfl), if_neg h1, if_pos rfl]
+        rw [ite_eq_left (Or.inr rfl), ite_eq_right h1, ite_eq_left rfl]
         ring
-      · rw [if_neg (by tauto), if_neg h1, if_neg h2]
+      · rw [ite_eq_right (by tauto), ite_eq_right h1, ite_eq_right h2]
         ring
   simp_rw [hsplit, Finset.sum_add_distrib, Finset.sum_ite_eq' X,
     mul_add]

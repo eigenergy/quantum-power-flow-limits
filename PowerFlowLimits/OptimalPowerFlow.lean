@@ -89,6 +89,7 @@ theorem WeightedGraph.hasDerivAt_dcOpfBranchBarrierAlongLine
   have hlogs := (hm.log hminus).add (hp.log hplus)
   have hscaled := hlogs.const_mul (-μ)
   convert hscaled using 1
+  · rfl
   · unfold WeightedGraph.dcOpfBranchBarrierDerivativeAlongLine
     simp only [Pi.sub_apply, Pi.add_apply, zero_sub, zero_add, div_eq_mul_inv]
     field_simp [hminus, hplus]
@@ -125,6 +126,7 @@ theorem WeightedGraph.hasDerivAt_dcOpfBranchBarrierDerivativeAlongLine
   have hinvs := (hm.inv hminus).sub (hp.inv hplus)
   have hscaled := hinvs.const_mul (μ * G.weights e * voltageDrop G h e)
   convert hscaled using 1
+  · rfl
   · unfold WeightedGraph.dcOpfBarrierScale
     simp only [Pi.sub_apply, Pi.add_apply, zero_sub, zero_add]
     field_simp [hminus, hplus]

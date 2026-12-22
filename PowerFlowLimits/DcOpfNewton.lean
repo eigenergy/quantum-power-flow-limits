@@ -124,9 +124,9 @@ theorem WeightedGraph.abs_laplacian_mulVec_busIndicator_le (G : WeightedGraph n 
         · have hmem : e ∈ T := by
             rw [hT, Finset.mem_filter]
             exact ⟨hb, hi⟩
-          rw [if_pos hmem]
-          rw [if_pos hi] at hA
-          rw [if_pos hb] at hd
+          rw [ite_eq_left hmem]
+          rw [ite_eq_left hi] at hA
+          rw [ite_eq_left hb] at hd
           have hW_nonneg : 0 ≤ W := hw_nonneg.trans (hW e)
           have h1 : |G.incidence i e| * (G.weights e * s e) ≤ 1 * W :=
             mul_le_mul hA (hW e) hw_nonneg zero_le_one
@@ -137,16 +137,16 @@ theorem WeightedGraph.abs_laplacian_mulVec_busIndicator_le (G : WeightedGraph n 
         · have hnot : e ∉ T := by
             rw [hT, Finset.mem_filter]
             exact fun h ↦ hi h.2
-          rw [if_neg hnot]
-          rw [if_neg hi] at hA
+          rw [ite_eq_right hnot]
+          rw [ite_eq_right hi] at hA
           have hzero : |G.incidence i e| = 0 := le_antisymm hA (abs_nonneg _)
           rw [hzero]
           simp
       · have hnot : e ∉ T := by
           rw [hT, Finset.mem_filter]
           exact fun h ↦ hb h.1
-        rw [if_neg hnot]
-        rw [if_neg hb] at hd
+        rw [ite_eq_right hnot]
+        rw [ite_eq_right hb] at hd
         have hzero : |voltageDrop G (busIndicator S) e| = 0 := le_antisymm hd (abs_nonneg _)
         rw [hzero]
         simp
@@ -425,7 +425,7 @@ theorem WeightedGraph.dcOpfNewton_condition_bound (G : WeightedGraph n m) (r : F
     lt_of_lt_of_le (mul_pos hσmin_sq (mul_pos hβ hn_pos)) hkey
   have hs_pos : 0 < s := by
     by_contra hs
-    push_neg at hs
+    push Not at hs
     have hnonneg : 0 ≤ Δ ^ 2 * σmax ^ 2 := by positivity
     nlinarith
   have hΔ_pos : 0 < Δ := by

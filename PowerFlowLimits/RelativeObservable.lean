@@ -44,7 +44,7 @@ private theorem sq_mul_coordinate_gap_le_one (κ : ℝ) (hκ : 0 < κ) :
   have hs_sq : s ^ 2 = κ ^ 2 + 1 := Real.sq_sqrt hpos.le
   have hκs : κ ≤ s := by
     by_contra h
-    push_neg at h
+    push Not at h
     nlinarith
   have h1 : (κ - s) / s = κ / s - 1 := by rw [sub_div, div_self hs_ne]
   have hsum : (κ / s - 1) ^ 2 + (1 / s) ^ 2 = ((κ - s) ^ 2 + 1) / s ^ 2 := by
@@ -125,7 +125,7 @@ theorem relative_estimates_separated (large small estimateLarge estimateSmall δ
     estimateSmall < estimateLarge := by
   have hδ_nonneg : 0 ≤ δ := by
     by_contra h
-    push_neg at h
+    push Not at h
     have hneg : δ * large < 0 := mul_neg_of_neg_of_pos h hlarge
     linarith [abs_nonneg (estimateLarge - large)]
   have hL' := (abs_le.mp hL).1
@@ -159,7 +159,7 @@ private theorem factor_two_gap_same_sign (x y : ℝ) (hsign : 0 ≤ x * y)
     have hexpand : (x + y) ^ 2 = x ^ 2 + 2 * (x * y) + y ^ 2 := by ring
     constructor <;> rw [hexpand] <;> linarith
   · right
-    push_neg at hcmp
+    push Not at hcmp
     have habs : |y| ≤ |x| := sq_le_sq.mp hcmp.le
     have hyxy : y ^ 2 ≤ x * y := by
       rw [hyy, hprod]
@@ -186,7 +186,7 @@ theorem relative_estimates_distinguish (x y δ : ℝ) (hxy : x ≠ 0 ∨ y ≠ 0
       intro a b ha hb
       exact ne_of_gt (relative_estimates_separated _ _ a b δ hpos hgap hδ ha hb)
   · have hsign' : 0 ≤ x * (-y) := by
-      push_neg at hsign
+      push Not at hsign
       linarith
     have hxy' : x ≠ 0 ∨ -y ≠ 0 := by
       rcases hxy with h | h
@@ -230,7 +230,7 @@ theorem relativeObservable_hardInput {d : ℕ} (P : BalancedModePair d) (κ : �
     intro x y
     constructor <;> rw [div_pow, hsqrt2]
   cases isBranch
-  · simp only [Bool.false_eq_true, if_false] at hseen ⊢
+  · simp only [Bool.false_eq_true, ite_false] at hseen ⊢
     rcases relative_estimates_distinguish (P.fast i) (P.slow i) δ hseen hδ with h | h
     · refine ⟨balancedPreparedPlus P κ, balancedSolutionPlus P, Or.inl ⟨rfl, rfl⟩,
         balancedPreparedPlus_sqDistance_fast P κ hκ, ?_⟩
@@ -242,7 +242,7 @@ theorem relativeObservable_hardInput {d : ℕ} (P : BalancedModePair d) (κ : �
       intro a b ha hb
       rw [balancedSolutionMinus_apply, (hvalue _ _).2] at hb
       exact h a b ha hb
-  · simp only [if_true] at hseen ⊢
+  · simp only [ite_true] at hseen ⊢
     have hplus : balancedSolutionPlus P i - balancedSolutionPlus P j =
         ((P.fast i - P.fast j) + (P.slow i - P.slow j)) / Real.sqrt 2 := by
       rw [balancedSolutionPlus_apply, balancedSolutionPlus_apply]
@@ -275,7 +275,7 @@ theorem preparationPair_query_lower_bound (queries : ℕ) (distance constant κ 
   have hprod_nonneg : 0 ≤ κ * distance := mul_nonneg hκ.le hdistance
   have hprod_le : κ * distance ≤ 1 := by
     by_contra h
-    push_neg at h
+    push Not at h
     have hsq' : (κ * distance) ^ 2 ≤ 1 := by
       rw [mul_pow, hsq]
       exact hclose

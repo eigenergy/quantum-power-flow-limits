@@ -45,8 +45,8 @@ theorem lambda2_mul_le_cut (G : WeightedGraph n m) (S : Finset (Fin n))
         (if i ∈ S then (1 : ℝ) else 0) * (1 - 2 * ((S.card : ℝ) / n)) +
           ((S.card : ℝ) / n) ^ 2 := by
       intro i; rw [hx_i i]; by_cases hi : i ∈ S
-      · simp only [if_pos hi]; ring
-      · simp only [if_neg hi]; ring
+      · simp only [ite_eq_left hi]; ring
+      · simp only [ite_eq_right hi]; ring
     simp_rw [hexp]
     rw [Finset.sum_add_distrib, ← Finset.sum_mul, h_ind_sum, Finset.sum_const,
       Finset.card_fin, nsmul_eq_mul]

@@ -2,6 +2,8 @@ name = "PowerFlowLimits"
 version = "0.1.0"
 keywords = ["math"]
 defaultTargets = ["PowerFlowLimits", "qpf-check"]
+# This library does not use the module system yet, although Mathlib does.
+allowNonModules = true
 lintDriver = "batteries/runLinter"
 
 [leanOptions]
@@ -9,11 +11,13 @@ pp.unicode.fun = true # pretty-prints `fun a ↦ b`
 autoImplicit = false
 maxSynthPendingDepth = 3
 weak.linter.mathlibStandardSet = true
+weak.linter.style.header = false # accepts only the Apache 2.0 license line
+weak.linter.style.numericProjections = false # would rewrite reviewed statements
 
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"
-rev = "v4.28.0"
+rev = "v4.37.1"
 
 [[lean_lib]]
 name = "PowerFlowLimits"

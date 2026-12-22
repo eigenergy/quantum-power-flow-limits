@@ -4,7 +4,7 @@ Released under MIT license as described in the file LICENSE.
 Authors: Cameron Khanpour, Samuel Talkington
 -/
 import PowerFlowLimits.Connectivity
-import Mathlib.Combinatorics.SimpleGraph.Walks.Basic
+import Mathlib.Combinatorics.SimpleGraph.Walk.Basic
 
 /-!
 # Planarizing a weighted multigraph at a finite crossing schedule
@@ -89,6 +89,7 @@ consecutive along the route of an original branch. -/
 def planarizedGraph : SimpleGraph (PlanarizedVertex n c) where
   Adj u v := u ≠ v ∧ ∃ e, Consecutive (S.route e) u v ∨ Consecutive (S.route e) v u
   symm := by
+    refine ⟨?_⟩
     rintro u v ⟨hne, e, h⟩
     exact ⟨hne.symm, e, h.symm⟩
   loopless := ⟨by simp⟩

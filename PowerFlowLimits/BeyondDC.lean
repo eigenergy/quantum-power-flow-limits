@@ -64,6 +64,6 @@ theorem positiveRescaling_separator_kappa_bound (G : WeightedGraph n m)
   have hH := separator_kappa_bound H A X Bv s Δ bmax β
     hcover hdisj hnoAB hX hdeg hbmax hβ hβ' hA_size hB_size
     ((G.withWeights_combinatoriallyConnected_iff _ _).mpr hconn)
-  simpa [H, WeightedGraph.totalWeight] using hH
+  simpa [H, WeightedGraph.totalWeight] using! hH
 
 end

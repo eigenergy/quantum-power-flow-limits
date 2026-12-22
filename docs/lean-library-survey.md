@@ -42,6 +42,9 @@ tagged `sorryful`; a dependency would have to import only axiom-clean modules.
 Physlib currently targets Lean 4.32.0, so adding it would force an unrelated toolchain migration
 from 4.28.0. No current proof obligation justifies that migration.
 
+Update, 22 December 2026: the repository moved to Lean and mathlib 4.37.1 for the kernel soundness
+fixes released in July and August 2026. The findings above were not re-surveyed.
+
 ### Lean-QuantumAlg and CSLib
 
 [Lean-QuantumAlg](https://github.com/QudeLeap/Lean-QuantumAlg) commit

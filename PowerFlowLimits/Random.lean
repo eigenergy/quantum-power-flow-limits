@@ -87,7 +87,7 @@ theorem random_totalWeight_lower_tail {Ωs : Type*} [MeasurableSpace Ωs]
   have hsubset : {ω | (∑ e, w e ω) < (1 - ε) * M} ⊆
       {ω | ε * M ≤ ∑ e, Y e ω} := by
     intro ω hω
-    simp only [Set.mem_setOf_eq] at hω ⊢
+    simp only [Set.mem_ofPred_eq] at hω ⊢
     have hsum : ∑ e, Y e ω = M - ∑ e, w e ω := by
       simp only [hY_def, hM_def]
       rw [Finset.sum_sub_distrib]
@@ -205,7 +205,7 @@ theorem random_kappa_bound {Ωs : Type*} [MeasurableSpace Ωs]
   have hsubset1 : {ω | (∑ e, w e ω) < (1 - ε) * M} ⊆
       {ω | ε * M ≤ ∑ e, Y e ω} := by
     intro ω hω
-    simp only [Set.mem_setOf_eq] at hω ⊢
+    simp only [Set.mem_ofPred_eq] at hω ⊢
     have hsum : ∑ e, Y e ω = M - ∑ e, w e ω := by
       simp only [hY_def, hM_def]
       rw [Finset.sum_sub_distrib]
@@ -220,7 +220,7 @@ theorem random_kappa_bound {Ωs : Type*} [MeasurableSpace Ωs]
           (G.withWeights (fun e => w e ω) (fun e => (hw_mem ω e).1))
           (fun _ => 1)} := by
     intro ω hω
-    simp only [Set.mem_setOf_eq] at hω ⊢
+    simp only [Set.mem_ofPred_eq] at hω ⊢
     have hGω := separator_kappa_bound
       (G.withWeights (fun e => w e ω) (fun e => (hw_mem ω e).1))
       A X Bv s Δ bmax β hcover hdisj hnoAB hX hdeg
@@ -352,7 +352,7 @@ theorem random_treewidth_kappa_bound {Ωs : Type*} [MeasurableSpace Ωs]
     (τ + 1) Δ (1 / 4) ε hcover hdisj hnoAB hX hdeg (by norm_num) (by norm_num)
     (by linarith) (by linarith) hden hε hconn
   convert h using 1
-  all_goals ring_nf
+  ring_nf
 
 /-- Proposition 2 transferred to Corollary 1(ii), conditional on its planar separator. -/
 theorem random_kappa_bound_of_sqrt_separator_partition
@@ -385,7 +385,7 @@ theorem random_kappa_bound_of_sqrt_separator_partition
     (Real.sqrt (8 * n)) Δ (1 / 6) ε hcover hdisj hnoAB hX hdeg
     (by norm_num) (by norm_num) (by linarith) (by linarith) hden hε hconn
   convert h using 1
-  all_goals ring_nf
+  ring_nf
 
 /-- Proposition 2 transferred to Proposition 1: with the same Hoeffding probability, replace the
 random total susceptance in the corridor bound by its deterministic lower tail. -/
@@ -423,7 +423,7 @@ theorem random_corridor_kappa_bound {Ωs : Type*} [MeasurableSpace Ωs]
   have htail := random_totalWeight_lower_tail μ hm w hw_meas hw_indep bmax hw_mem ε hε.le
   refine le_trans htail (MeasureTheory.measureReal_mono ?_)
   intro ω hω
-  simp only [Set.mem_setOf_eq] at hω ⊢
+  simp only [Set.mem_ofPred_eq] at hω ⊢
   let Gω := G.withWeights (fun e ↦ w e ω) (fun e ↦ (hw_mem ω e).1)
   have hconnω : Gω.CombinatoriallyConnected :=
     (G.withWeights_combinatoriallyConnected_iff _ _).mpr hconn

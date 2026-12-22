@@ -67,7 +67,8 @@ theorem WeightedGraph.hasDerivAt_acActiveInjection_line
         (voltageDrop G h e) 0 := by
       convert (hasDerivAt_const (0 : ℝ) (voltageDrop G θ e)).add
         ((hasDerivAt_id (𝕜 := ℝ) 0).mul_const (voltageDrop G h e)) using 1
-      all_goals ring
+      · rfl
+      · ring
     have hsin := hlinear.sin
     have hscaled := hsin.const_mul (G.incidence i e * G.weights e)
     simpa only [hdrop, zero_mul, add_zero] using hscaled

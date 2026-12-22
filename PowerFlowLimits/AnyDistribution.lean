@@ -61,7 +61,7 @@ theorem separator_topological_bound_surely {Ω : Type*} [MeasurableSpace Ω]
       effectiveConditionNumber (G.withWeights (weight ω) (hpos ω)) (fun _ ↦ 1)} =
         Set.univ := by
     ext ω
-    simp only [Set.mem_setOf_eq, Set.mem_univ, iff_true]
+    simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true]
     exact separator_kappa_bound_topological (G.withWeights (weight ω) (hpos ω)) A X Bv s Δ β
       hcover hdisj hnoAB hX hdeg hβ hβ' hA_size hB_size
       ((G.withWeights_combinatoriallyConnected_iff _ _).mpr hconn)
@@ -85,7 +85,7 @@ theorem corridor_topological_bound_surely {Ω : Type*} [MeasurableSpace Ω]
       effectiveConditionNumber (G.withWeights (weight ω) (hpos ω)) (fun _ ↦ 1)} =
         Set.univ := by
     ext ω
-    simp only [Set.mem_setOf_eq, Set.mem_univ, iff_true]
+    simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true]
     exact corridor_kappa_bound_topological (G.withWeights (weight ω) (hpos ω)) VS VT ℓ p EP
       (C.withWeights (weight ω) (hpos ω)) β hβ hVS_size hVT_size
       ((G.withWeights_combinatoriallyConnected_iff _ _).mpr hconn)

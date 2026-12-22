@@ -27,7 +27,8 @@ variable {n m : ℕ}
 /-- Second-smallest eigenvalue of the switched Laplacian λ₂(L_s),
     defined via the Rayleigh quotient: supremum of all r such that
     r·‖x‖² ≤ xᵀLx for every x ⊥ 1. -/
-@[irreducible] def laplacian_eigenvalue₂ (G : WeightedGraph n m) (s : Fin m → ℝ) : ℝ :=
+@[irreducible, nolint defsWithUnderscore]
+def laplacian_eigenvalue₂ (G : WeightedGraph n m) (s : Fin m → ℝ) : ℝ :=
   sSup {r : ℝ | ∀ (x : Fin n → ℝ), ∑ i, x i = 0 →
     r * (∑ i, x i ^ 2) ≤ ∑ i, (∑ j, G.laplacian s i j * x j) * x i}
 
@@ -120,7 +121,7 @@ theorem combinatoriallyConnected_implies_spectralConnected (G : WeightedGraph n 
         ∑ i, (∑ j, G.laplacian (fun _ ↦ 1) i j * x j) * x i} := by
     intro x hx
     let xE : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 x
-    let z : zeroSumSubspace n := ⟨xE, by simpa [xE] using hx⟩
+    let z : zeroSumSubspace n := ⟨xE, by simpa [xE] using! hx⟩
     have hbound : ‖z‖ ≤ (K : ℝ) * ‖G.weightedDropLinearMap z‖ :=
       ZeroHomClass.bound_of_antilipschitz G.weightedDropLinearMap hanti z
     have hsq : ‖z‖ ^ 2 ≤ ((K : ℝ) * ‖G.weightedDropLinearMap z‖) ^ 2 :=
@@ -166,7 +167,7 @@ theorem combinatoriallyConnected_implies_spectralConnected (G : WeightedGraph n 
 theorem WeightedGraph.Connected.one_lt {G : WeightedGraph n m} {s : Fin m → ℝ}
     (hconn : G.Connected s) : 1 < n := by
   by_contra hle
-  push_neg at hle
+  push Not at hle
   have h_all_zero : ∀ (x : Fin n → ℝ), ∑ i, x i = 0 → ∀ i, x i = 0 := by
     intro x hx i
     rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hle with rfl | rfl
@@ -181,7 +182,7 @@ theorem WeightedGraph.Connected.one_lt {G : WeightedGraph n m} {s : Fin m → �
       r * (∑ i, x i ^ 2) ≤ ∑ i, (∑ j, G.laplacian s i j * x j) * x i} =
       Set.univ := by
     ext r
-    simp only [Set.mem_univ, iff_true, Set.mem_setOf_eq]
+    simp only [Set.mem_univ, iff_true, Set.mem_ofPred_eq]
     intro x hx
     have hz := h_all_zero x hx
     have h_sq : ∑ i, x i ^ 2 = 0 :=

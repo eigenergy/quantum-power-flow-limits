@@ -48,9 +48,9 @@ example (G : WeightedGraph n m) (A X Bv : Finset (Fin n)) (s Δ β η : ℝ)
   apply separator_kappa_bound_topological H A X Bv s Δ β
   · exact hcover
   · exact hdisj
-  · simpa [H, WeightedGraph.withWeights] using hnoAB
+  · simpa [H, WeightedGraph.withWeights] using! hnoAB
   · exact hX
-  · simpa [H, WeightedGraph.withWeights] using hdeg
+  · simpa [H, WeightedGraph.withWeights] using! hdeg
   · exact hβ
   · exact hβ'
   · exact hA_size

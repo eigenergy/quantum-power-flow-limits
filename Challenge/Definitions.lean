@@ -94,6 +94,7 @@ def WeightedGraph.toSimpleGraph (G : WeightedGraph n m) : SimpleGraph (Fin n) wh
     (G.posEndpoint e = i ∧ G.negEndpoint e = j) ∨
       (G.posEndpoint e = j ∧ G.negEndpoint e = i)
   symm := by
+    refine ⟨?_⟩
     rintro i j ⟨e, h | h⟩
     · exact ⟨e, Or.inr ⟨h.1, h.2⟩⟩
     · exact ⟨e, Or.inl ⟨h.1, h.2⟩⟩
@@ -143,6 +144,7 @@ theorem parent_ne_self (v : Fin k) (hv : v ≠ T.root) : T.parent v ≠ v := by
 def toSimpleGraph : SimpleGraph (Fin k) where
   Adj u v := T.ParentStep u v ∨ T.ParentStep v u
   symm := by
+    refine ⟨?_⟩
     intro u v h
     exact h.symm
   loopless := ⟨by
@@ -328,7 +330,7 @@ def zeroSumSubspace (n : ℕ) : Submodule ℝ (EuclideanSpace ℝ (Fin n)) where
     simpa [Finset.sum_add_distrib] using congrArg₂ (· + ·) hx hy
   smul_mem' := by
     intro c x hx
-    simp only [Set.mem_setOf_eq, PiLp.smul_apply, smul_eq_mul]
+    simp only [Set.mem_ofPred_eq, PiLp.smul_apply, smul_eq_mul]
     rw [← Finset.mul_sum, hx, mul_zero]
 
 def slowModes (G : WeightedGraph n m) (μ : ℝ) : Set (Fin n → ℝ) :=
@@ -395,6 +397,7 @@ def Consecutive {V : Type*} (vertices : List V) (u v : V) : Prop :=
 def planarizedGraph : SimpleGraph (PlanarizedVertex n c) where
   Adj u v := u ≠ v ∧ ∃ e, Consecutive (S.route e) u v ∨ Consecutive (S.route e) v u
   symm := by
+    refine ⟨?_⟩
     rintro u v ⟨hne, e, h⟩
     exact ⟨hne.symm, e, h.symm⟩
   loopless := ⟨by simp⟩

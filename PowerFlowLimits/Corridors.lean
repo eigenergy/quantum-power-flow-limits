@@ -130,14 +130,14 @@ theorem corridor_lambda2_mul_le (G : WeightedGraph n m)
     have hex : ∃ j : Fin ℓ, p j = p i := ⟨i, rfl⟩
     have hch : Classical.choose hex = i := hp_inj (Classical.choose_spec hex)
     simp only [hx_def]
-    rw [dif_pos hex, hch]
+    rw [dite_eq_left hex, hch]
   have hx_VS : ∀ v ∈ VS, x v = -1 := by
     intro v hv
     have hnex : ¬∃ i : Fin ℓ, p i = v := by
       rintro ⟨i, rfl⟩
       exact hdisjS i hv
     simp only [hx_def]
-    rw [dif_neg hnex, if_pos hv]
+    rw [dite_eq_right hnex, ite_eq_left hv]
   have hx_VT : ∀ v ∈ VT, x v = 1 := by
     intro v hv
     have hnex : ¬∃ i : Fin ℓ, p i = v := by
@@ -145,7 +145,7 @@ theorem corridor_lambda2_mul_le (G : WeightedGraph n m)
       exact hdisjT i hv
     have hvS : v ∉ VS := Finset.disjoint_right.mp hST hv
     simp only [hx_def]
-    rw [dif_neg hnex, if_neg hvS]
+    rw [dite_eq_right hnex, ite_eq_right hvS]
   have hx_p0 : x (p ⟨0, by omega⟩) = -1 := by
     rw [hx_path]
     have h0 : ((⟨0, by omega⟩ : Fin ℓ) : ℝ) = 0 := by simp
@@ -284,12 +284,10 @@ theorem corridor_lambda2_mul_le (G : WeightedGraph n m)
     rw [hQy] at h
     by_cases hr0 : r ≤ 0
     · exact le_trans hr0 (by positivity)
-    · push_neg at hr0
+    · push Not at hr0
       rw [le_div_iff₀ hden_pos]
-      have h1 : r * (4 * β ^ 2 * n) ≤ r * ∑ v, y v ^ 2 :=
-        mul_le_mul_of_nonneg_left hnorm hr0.le
-      have h2 : r * (4 * β ^ 2 * n) ≤ 4 / ((ℓ : ℝ) - 1) ^ 2 * bEP :=
-        le_trans h1 h
+      have h1 : r * (4 * β ^ 2 * n) ≤ r * ∑ v, y v ^ 2 := mul_le_mul_of_nonneg_left hnorm hr0.le
+      have h2 : r * (4 * β ^ 2 * n) ≤ 4 / ((ℓ : ℝ) - 1) ^ 2 * bEP := le_trans h1 h
       have hL2 : (0 : ℝ) < ((ℓ : ℝ) - 1) ^ 2 := by positivity
       have h3 : 4 / ((ℓ : ℝ) - 1) ^ 2 * bEP * ((ℓ : ℝ) - 1) ^ 2 = 4 * bEP := by
         field_simp

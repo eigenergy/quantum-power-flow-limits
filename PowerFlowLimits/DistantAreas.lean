@@ -161,12 +161,12 @@ theorem lambda2_mul_le (A : DistantAreas G VS VT d EC) (β : ℝ) (hβ : 0 < β)
           refine Finset.sum_le_sum fun e _ ↦ ?_
           rw [voltageDrop_eq_endpoint_diff]
           by_cases he : e ∈ EC
-          · rw [if_pos he]
+          · rw [ite_eq_left he]
             exact mul_le_mul_of_nonneg_left
               (levelPotential_sub_sq_le A.level d _ _ (A.step e).1 (A.step e).2)
               (G.weights_pos e).le
           · have hflat := levelPotential_eq_of_clamp_eq A.level d _ _ (A.flat e he)
-            rw [if_neg he, hflat, sub_self]
+            rw [ite_eq_right he, hflat, sub_self]
             simp
       _ = ∑ e ∈ EC, G.weights e * (4 / (d : ℝ) ^ 2) := by
           rw [Finset.sum_ite_mem, Finset.univ_inter]
@@ -476,14 +476,14 @@ def distantAreas (C : CorridorTopology G VS VT ℓ p EP) :
     have hex : ∃ j : Fin ℓ, p j = p i := ⟨i, rfl⟩
     have hch : Classical.choose hex = i := C.path_injective (Classical.choose_spec hex)
     simp only [level]
-    rw [dif_pos hex, hch]
+    rw [dite_eq_left hex, hch]
   have hVS : ∀ v ∈ VS, level v = 0 := by
     intro v hv
     have hnex : ¬∃ i : Fin ℓ, p i = v := by
       rintro ⟨i, rfl⟩
       exact C.path_disjoint_left i hv
     simp only [level]
-    rw [dif_neg hnex, if_pos hv]
+    rw [dite_eq_right hnex, ite_eq_left hv]
   have hVT : ∀ v ∈ VT, level v = ℓ - 1 := by
     intro v hv
     have hnex : ¬∃ i : Fin ℓ, p i = v := by
@@ -491,7 +491,7 @@ def distantAreas (C : CorridorTopology G VS VT ℓ p EP) :
       exact C.path_disjoint_right i hv
     have hvS : v ∉ VS := Finset.disjoint_right.mp C.bulks_disjoint hv
     simp only [level]
-    rw [dif_neg hnex, if_neg hvS]
+    rw [dite_eq_right hnex, ite_eq_right hvS]
   have hfirst : ∀ v, (v ∈ VS ∨ v = p ⟨0, by omega⟩) → level v = 0 := by
     rintro v (hv | rfl)
     · exact hVS v hv
@@ -585,7 +585,7 @@ theorem corridor_topological_bound_beta_surely {Ω : Type*} [MeasurableSpace Ω]
       effectiveConditionNumber (G.withWeights (weight ω) (hpos ω)) (fun _ ↦ 1)} =
         Set.univ := by
     ext ω
-    simp only [Set.mem_setOf_eq, Set.mem_univ, iff_true]
+    simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true]
     exact (C.withWeights (weight ω) (hpos ω)).kappa_bound_topological_beta β hβ hVS_size
       hVT_size ((G.withWeights_combinatoriallyConnected_iff _ _).mpr hconn)
   rw [hall]

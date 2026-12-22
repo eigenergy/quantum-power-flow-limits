@@ -47,7 +47,7 @@ theorem isDescendant_refl (t : Fin k) : T.IsDescendant t t :=
 theorem isDescendant_root (v : Fin k) : T.IsDescendant T.root v := by
   generalize hd : T.depth v = d
   induction d using Nat.strong_induction_on generalizing v with
-  | h d ih =>
+  | ind d ih =>
       by_cases hv : v = T.root
       · subst v
         exact T.isDescendant_refl T.root
@@ -67,6 +67,7 @@ theorem parent_ne_self (v : Fin k) (hv : v ≠ T.root) : T.parent v ≠ v := by
 def toSimpleGraph : SimpleGraph (Fin k) where
   Adj u v := T.ParentStep u v ∨ T.ParentStep v u
   symm := by
+    refine ⟨?_⟩
     intro u v h
     exact h.symm
   loopless := ⟨by
@@ -80,7 +81,7 @@ theorem isDescendant_parent_of_ne {t v : Fin k}
     T.IsDescendant t (T.parent v) := by
   rcases h.cases_head with h | ⟨u, hvu, hut⟩
   · exact False.elim (hvt h)
-  · simpa [hvu.2] using hut
+  · simpa [hvu.2] using! hut
 
 theorem isDescendant_of_parent {t v : Fin k}
     (h : T.IsDescendant t (T.parent v)) : T.IsDescendant t v := by
@@ -372,7 +373,7 @@ theorem componentWeight_homeWeight_eq_card (t : Fin k)
   intro v _
   by_cases hv : ∃ h : D.home v ≠ t,
       (D.tree.treeOff t).connectedComponentMk ⟨D.home v, h⟩ = c
-  · rw [if_pos hv]
+  · rw [ite_eq_left hv]
     obtain ⟨hhome, hcomponent⟩ := hv
     rw [Finset.sum_eq_single (D.home v)]
     · simp [hhome, hcomponent]
@@ -380,7 +381,7 @@ theorem componentWeight_homeWeight_eq_card (t : Fin k)
       simp [hqne.symm]
     · intro hnot
       exact False.elim (hnot <| by simp)
-  · rw [if_neg hv]
+  · rw [ite_eq_right hv]
     apply Finset.sum_eq_zero
     intro q hq
     by_cases hqv : D.home v = q
@@ -462,7 +463,7 @@ theorem exists_balanced_bag_of_tree_decomposition (G : WeightedGraph n m)
   intro component
   have htwo : 2 * (G.componentVerticesOff (D.bag t) component).card ≤ n := by
     simpa [RootedTreeDecomposition.graphComponentVertices,
-      WeightedGraph.componentVerticesOff, RootedTreeDecomposition.graphOff] using
+      WeightedGraph.componentVerticesOff, RootedTreeDecomposition.graphOff] using!
       hbalanced component
   omega
 

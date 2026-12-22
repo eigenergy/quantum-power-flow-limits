@@ -150,7 +150,7 @@ theorem rayleigh_lower_of_singular_lower {ι : Type*} [Fintype ι]
   rcases isEmpty_or_nonempty ι with hempty | hnonempty
   · simp
   let T : EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι := Matrix.toEuclideanLin A
-  have hT : T.IsSymmetric := (Matrix.isHermitian_iff_isSymmetric).mp hsymm
+  have hT : T.IsSymmetric := Matrix.isSymmetric_toEuclideanLin_iff.mpr hsymm
   have hinner : ∀ z : EuclideanSpace ℝ ι,
       inner ℝ (T z) z = ∑ i, (A *ᵥ WithLp.ofLp z) i * z i := by
     intro z
@@ -175,11 +175,11 @@ theorem rayleigh_lower_of_singular_lower {ι : Type*} [Fintype ι]
   set μ : ℝ := ⨅ z : {z : EuclideanSpace ℝ ι // z ≠ 0},
     inner ℝ (T z) z / ‖(z : EuclideanSpace ℝ ι)‖ ^ 2 with hμ
   have heig : Module.End.HasEigenvalue T μ := by
-    simpa only [hμ, RCLike.re_to_real] using hT.hasEigenvalue_iInf_of_finiteDimensional
+    simpa only [hμ, RCLike.re_to_real] using! hT.hasEigenvalue_iInf_of_finiteDimensional
   obtain ⟨v, hv⟩ := heig.exists_hasEigenvector
   have hv_ne : v ≠ 0 := hv.2
   have hv_eq : T v = μ • v := hv.apply_eq_smul
-  haveI : Nonempty {z : EuclideanSpace ℝ ι // z ≠ 0} := ⟨⟨v, hv_ne⟩⟩
+  have : Nonempty {z : EuclideanSpace ℝ ι // z ≠ 0} := ⟨⟨v, hv_ne⟩⟩
   have hμ_nonneg : 0 ≤ μ := le_ciInf hrayleigh_nonneg
   have hv_normsq_pos : 0 < ∑ i, v i ^ 2 := by
     rw [← hnormsq]
@@ -327,7 +327,7 @@ theorem groundedConditionNumber_le_of_singular_bounds (G : WeightedGraph n m) (r
   have hmax_bdd : BddBelow {a : ℝ | ∀ (x : Fin n → ℝ), x r = 0 →
       ∑ i, (∑ j, G.laplacian (fun _ ↦ 1) i j * x j) * x i ≤
         a * ∑ i, x i ^ 2} := by
-    letI : Nontrivial (Fin n) := Fin.nontrivial_iff_two_le.mpr (by omega)
+    let : Nontrivial (Fin n) := Fin.nontrivial_iff_two_le.mpr (by omega)
     obtain ⟨i, hi⟩ := exists_ne r
     refine ⟨groundedLaplacian G r ⟨i, hi⟩ ⟨i, hi⟩, ?_⟩
     intro a ha

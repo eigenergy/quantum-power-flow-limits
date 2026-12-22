@@ -55,37 +55,39 @@ private theorem sum_sum_ite_pair (p q : Fin n) (hpq : p ≠ q) (w : ℝ)
     · by_cases h2 : q = j
       · have h3 : ¬p = j := fun h ↦ hpq (h.trans h2.symm)
         have h4 : ¬q = i := fun h ↦ hpq (h1.trans h.symm)
-        rw [if_pos (Or.inl ⟨h1, h2⟩), if_pos h2, if_pos h1, if_neg h3, add_zero]
+        rw [ite_eq_left (Or.inl ⟨h1, h2⟩), ite_eq_left h2, ite_eq_left h1, ite_eq_right h3,
+          add_zero]
       · have h4 : ¬q = i := fun h ↦ hpq (h1.trans h.symm)
         have hcond : ¬((p = i ∧ q = j) ∨ (p = j ∧ q = i)) := by
           rintro (⟨_, h⟩ | ⟨_, h⟩)
           · exact h2 h
           · exact h4 h
-        rw [if_neg hcond, if_neg h2, zero_mul, zero_add]
+        rw [ite_eq_right hcond, ite_eq_right h2, zero_mul, zero_add]
         by_cases h3 : p = j
-        · rw [if_pos h3, if_neg h4]
-        · rw [if_neg h3]
+        · rw [ite_eq_left h3, ite_eq_right h4]
+        · rw [ite_eq_right h3]
     · by_cases h3 : p = j
       · by_cases h4 : q = i
         · have h2 : ¬q = j := fun h ↦ hpq (h3.trans h.symm)
-          rw [if_pos (Or.inr ⟨h3, h4⟩), if_neg h2, if_pos h3, if_pos h4, zero_add]
+          rw [ite_eq_left (Or.inr ⟨h3, h4⟩), ite_eq_right h2, ite_eq_left h3, ite_eq_left h4,
+            zero_add]
         · have hcond : ¬((p = i ∧ q = j) ∨ (p = j ∧ q = i)) := by
             rintro (⟨h, _⟩ | ⟨_, h⟩)
             · exact h1 h
             · exact h4 h
-          rw [if_neg hcond, if_pos h3, if_neg h4, zero_mul, add_zero]
+          rw [ite_eq_right hcond, ite_eq_left h3, ite_eq_right h4, zero_mul, add_zero]
           by_cases h2 : q = j
-          · rw [if_pos h2, if_neg h1]
-          · rw [if_neg h2]
+          · rw [ite_eq_left h2, ite_eq_right h1]
+          · rw [ite_eq_right h2]
       · have hcond : ¬((p = i ∧ q = j) ∨ (p = j ∧ q = i)) := by
           rintro (⟨h, _⟩ | ⟨h, _⟩)
           · exact h1 h
           · exact h3 h
-        rw [if_neg hcond, if_neg h3, zero_mul, add_zero]
+        rw [ite_eq_right hcond, ite_eq_right h3, zero_mul, add_zero]
         by_cases h2 : q = j
-        · rw [if_pos h2, if_neg h1]
-        · rw [if_neg h2]
-  simp only [hsplit, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, if_true]
+        · rw [ite_eq_left h2, ite_eq_right h1]
+        · rw [ite_eq_right h2]
+  simp only [hsplit, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
 
 namespace WeightedGraph
 
@@ -106,7 +108,7 @@ theorem pairWeight_eq_zero_of_not_adj (G : WeightedGraph n m) (i j : Fin n)
     (h : ¬G.toSimpleGraph.Adj i j) : G.pairWeight i j = 0 := by
   unfold pairWeight
   refine Finset.sum_eq_zero fun e _ ↦ ?_
-  rw [if_neg]
+  rw [ite_eq_right]
   intro hcond
   exact h ⟨e, hcond⟩
 
@@ -152,8 +154,8 @@ theorem pairWeight_le_weightedDegree_left (G : WeightedGraph n m) (i j : Fin n) 
       rcases hcond with ⟨hp, _⟩ | ⟨_, hq⟩
       · exact Or.inl hp.symm
       · exact Or.inr hq.symm
-    rw [if_pos hcond, if_pos hinc]
-  · rw [if_neg hcond]
+    rw [ite_eq_left hcond, ite_eq_left hinc]
+  · rw [ite_eq_right hcond]
     split_ifs
     · exact (G.weights_pos e).le
     · exact le_rfl
@@ -170,8 +172,8 @@ theorem pairWeight_le_weightedDegree_right (G : WeightedGraph n m) (i j : Fin n)
       rcases hcond with ⟨_, hq⟩ | ⟨hp, _⟩
       · exact Or.inr hq.symm
       · exact Or.inl hp.symm
-    rw [if_pos hcond, if_pos hinc]
-  · rw [if_neg hcond]
+    rw [ite_eq_left hcond, ite_eq_left hinc]
+  · rw [ite_eq_right hcond]
     split_ifs
     · exact (G.weights_pos e).le
     · exact le_rfl
@@ -209,7 +211,7 @@ theorem two_mul_pairWeight_le_lambdaMax (G : WeightedGraph n m) (i j : Fin n)
     refine Finset.sum_le_sum fun e _ ↦ ?_
     by_cases hcond : (G.posEndpoint e = i ∧ G.negEndpoint e = j) ∨
         (G.posEndpoint e = j ∧ G.negEndpoint e = i)
-    · rw [if_pos hcond, voltageDrop_eq_endpoint_diff]
+    · rw [ite_eq_left hcond, voltageDrop_eq_endpoint_diff]
       rcases hcond with ⟨hp, hq⟩ | ⟨hp, hq⟩
       · rw [hp, hq, hx_i, hx_j]
         have h4 : ((1 : ℝ) - -1) ^ 2 = 4 := by norm_num
@@ -219,7 +221,7 @@ theorem two_mul_pairWeight_le_lambdaMax (G : WeightedGraph n m) (i j : Fin n)
         have h4 : ((-1 : ℝ) - 1) ^ 2 = 4 := by norm_num
         rw [h4]
         linarith
-    · rw [if_neg hcond, mul_zero]
+    · rw [ite_eq_right hcond, mul_zero]
       exact mul_nonneg (mul_nonneg zero_le_one (G.weights_pos e).le) (sq_nonneg _)
   have h2 := rayleigh_div_le_lambdaMax G (fun _ ↦ 1) x (by rw [hx_sq]; norm_num)
   rw [hx_sq] at h2
@@ -242,11 +244,11 @@ theorem degree_toSimpleGraph_le (G : WeightedGraph n m) [DecidableRel G.toSimple
       · exact Or.inl hp.symm
       · exact Or.inr hq.symm
     · rcases he with ⟨hp, hq⟩ | ⟨hp, hq⟩
-      · rw [if_pos hp, hq]
+      · rw [ite_eq_left hp, hq]
       · have hne : G.posEndpoint e ≠ v := by
           intro h
           exact G.endpoints_ne e (h.trans hq.symm)
-        rw [if_neg hne, hp]
+        rw [ite_eq_right hne, hp]
   exact (Finset.card_le_card hsub).trans Finset.card_image_le
 
 end WeightedGraph
@@ -298,9 +300,9 @@ theorem exists_heaviestPair_lambda2_mul_card_le (Planar : PlanarityPredicate)
     rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun j _ ↦ ?_
     by_cases hadj : G.toSimpleGraph.Adj i j
-    · rw [if_pos hadj]
+    · rw [ite_eq_left hadj]
       exact mul_le_mul_of_nonneg_right (hmax i j) (sq_nonneg _)
-    · rw [if_neg hadj, G.pairWeight_eq_zero_of_not_adj i j hadj, zero_mul, mul_zero]
+    · rw [ite_eq_right hadj, G.pairWeight_eq_zero_of_not_adj i j hadj, zero_mul, mul_zero]
   have hray := lambda2_mul_sq_le_energy_of_balanced G x hx_sum
   have hn_nonneg : (0 : ℝ) ≤ n := Nat.cast_nonneg n
   have hchain : laplacian_eigenvalue₂ G (fun _ ↦ 1) * n * ∑ v, x v ^ 2 ≤

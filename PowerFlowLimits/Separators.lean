@@ -4,7 +4,7 @@ Released under MIT license as described in the file LICENSE.
 Authors: Cameron Khanpour, Samuel Talkington
 -/
 import PowerFlowLimits.CutBounds
-import Mathlib.Combinatorics.SimpleGraph.Connectivity.WalkCounting
+import Mathlib.Combinatorics.SimpleGraph.Walk.Counting
 
 /-!
 # Theorem 1 (thm:separator) and Corollary 1 (cor:tw): separations force polynomial conditioning
@@ -114,7 +114,7 @@ theorem separator_kappa_bound (G : WeightedGraph n m)
   -- the graph has at least one branch, so bmax > 0
   have hm_pos : 0 < m := by
     by_contra h
-    push_neg at h
+    push Not at h
     have hm0 : m = 0 := by omega
     have hT3 := lambda2_mul_le_cut G S hS_ne hS_proper
     have hcw0 : G.cutWeight S = 0 := by
@@ -488,7 +488,7 @@ theorem exists_quarter_half_subcollection {ι : Type*} [Fintype ι]
     refine ⟨{i}, ?_, ?_⟩
     · simpa using hi
     · simpa using hweight_upper i
-  · push_neg at hlarge
+  · push Not at hlarge
     have hS_nonempty : S.Nonempty := by
       by_contra hS_empty
       rw [Finset.not_nonempty_iff_eq_empty.mp hS_empty] at hS_lower
@@ -502,7 +502,7 @@ theorem exists_quarter_half_subcollection {ι : Type*} [Fintype ι]
       omega
     have herase_lt : ∑ i ∈ S.erase e, weight i < N / 4 := by
       by_contra hnot
-      push_neg at hnot
+      push Not at hnot
       apply herase_not_mem
       simp [qualifying, hnot]
     have he_lt : weight e < N / 4 := hlarge e he
@@ -1073,7 +1073,7 @@ theorem cutWeight_le_sum_weightedDegree (G : WeightedGraph n m)
     · exact h
   by_cases hp : G.posEndpoint e ∈ A ∪ X <;> by_cases hq : G.negEndpoint e ∈ A ∪ X
   · -- interior edge: cut contribution 0
-    rw [if_pos hp, if_pos hq]
+    rw [ite_eq_left hp, ite_eq_left hq]
     have : (0 : ℝ) ≤ (if G.posEndpoint e ∈ X then (1 : ℝ) else 0) +
         (if G.negEndpoint e ∈ X then (1 : ℝ) else 0) := by positivity
     nlinarith
@@ -1083,7 +1083,7 @@ theorem cutWeight_le_sum_weightedDegree (G : WeightedGraph n m)
       rcases Finset.mem_union.mp hp with hpA | hpX
       · exact absurd ⟨hpA, hqBv⟩ (hnoAB e).1
       · exact hpX
-    rw [if_pos hp, if_neg hq, if_pos hpX]
+    rw [ite_eq_left hp, ite_eq_right hq, ite_eq_left hpX]
     have : (0 : ℝ) ≤ if G.negEndpoint e ∈ X then (1 : ℝ) else 0 := by positivity
     nlinarith
   · -- boundary, S-side endpoint is neg; it must lie in X
@@ -1092,11 +1092,11 @@ theorem cutWeight_le_sum_weightedDegree (G : WeightedGraph n m)
       rcases Finset.mem_union.mp hq with hqA | hqX
       · exact absurd ⟨hpBv, hqA⟩ (hnoAB e).2
       · exact hqX
-    rw [if_neg hp, if_pos hq, if_pos hqX]
+    rw [ite_eq_right hp, ite_eq_left hq, ite_eq_left hqX]
     have : (0 : ℝ) ≤ if G.posEndpoint e ∈ X then (1 : ℝ) else 0 := by positivity
     nlinarith
   · -- both endpoints in Bv: cut contribution 0
-    rw [if_neg hp, if_neg hq]
+    rw [ite_eq_right hp, ite_eq_right hq]
     have : (0 : ℝ) ≤ (if G.posEndpoint e ∈ X then (1 : ℝ) else 0) +
         (if G.negEndpoint e ∈ X then (1 : ℝ) else 0) := by positivity
     nlinarith
